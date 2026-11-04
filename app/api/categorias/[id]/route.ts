@@ -1,3 +1,4 @@
+import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 
@@ -28,6 +29,7 @@ export async function PUT(request: Request, { params }: Context) {
     }
   );
 
+  invalidate(TAGS.categories, TAGS.products);
   return Response.json({ ok: true });
 }
 
@@ -35,5 +37,6 @@ export async function DELETE(_request: Request, { params }: Context) {
   const { id } = await params;
   const db = await getDb();
   await db.collection('categories').deleteOne({ _id: new ObjectId(id) });
+  invalidate(TAGS.categories, TAGS.products);
   return Response.json({ ok: true });
 }

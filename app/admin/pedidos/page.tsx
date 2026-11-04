@@ -6,9 +6,18 @@ import OrdersList from './OrdersList';
 export const dynamic = 'force-dynamic';
 
 
+// Solo se envían al cliente los pedidos recientes y los que siguen activos; el resto se pide bajo demanda.
+const WINDOW_DAYS = 120;
+const TERMINAL_STATUSES = ['ENTREGADO', 'CANCELADO', 'FAILED'];
+
 async function getOrders(): Promise<Order[]> {
   const db = await getDb();
-  const docs = await db.collection('orders').find({}).sort({ createdAt: -1 }).toArray();
+  const cutoff = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  const docs = await db
+    .collection('orders')
+    .find({ $or: [{ createdAt: { $gte: cutoff } }, { status: { $nin: TERMINAL_STATUSES } }] })
+    .sort({ createdAt: -1 })
+    .toArray();
   return docs.map(doc => {
     // Mapear estados (incluyendo valores legacy de la DB)
     let mappedStatus: OrderStatus = 'PAGO PENDIENTE';
@@ -96,7 +105,7 @@ export default async function PedidosPage() {
       </div>
 
       <Suspense fallback={<div className="text-sm text-gray-400 py-8 text-center">Cargando pedidos...</div>}>
-        <OrdersList orders={orders} products={products} />
+        <OrdersList orders={orders} products={products} windowDays={WINDOW_DAYS} />
       </Suspense>
     </div>
   );

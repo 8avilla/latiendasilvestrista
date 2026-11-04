@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { ObjectId } from 'mongodb';
-import { getDb } from '@/lib/mongodb';
-import { Product } from '@/types';
+import { getProduct } from '@/lib/store-data';
 import AddToCart from './AddToCart';
 import ProductGallery from './ProductGallery';
 import ProductTabs from './ProductTabs';
@@ -11,34 +9,6 @@ import StickyAddToCart from './StickyAddToCart';
 import ProductViewTracker from './ProductViewTracker';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://latiendasilvestrista.com';
-
-async function getProduct(id: string): Promise<Product | null> {
-  try {
-    if (!ObjectId.isValid(id)) return null;
-    const db = await getDb();
-    const doc = await db.collection('products').findOne({ _id: new ObjectId(id) });
-    if (!doc) return null;
-    return {
-      id: doc._id.toString(),
-      name: doc.name as string,
-      category: doc.category as string,
-      price: doc.price as number,
-      description: doc.description as string,
-      images: (doc.images as string[]) ?? [],
-      variantGroups: (doc.variantGroups as Product['variantGroups']) ?? [],
-      active: doc.active !== false,
-      freeShipping: doc.freeShipping === true,
-      soldOut: doc.soldOut === true,
-      showPopup: doc.showPopup === true,
-      popupImage: (doc.popupImage as string) ?? '',
-      stock: (doc.stock as number | null) ?? null,
-      stockTracked: doc.stockTracked === true,
-      lastUnits: doc.lastUnits === true,
-    };
-  } catch {
-    return null;
-  }
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;

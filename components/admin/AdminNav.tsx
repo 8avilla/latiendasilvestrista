@@ -161,16 +161,20 @@ export default function AdminNav() {
         }
       })
       .catch(() => {});
+  }, [pathname]);
 
+  // Carritos abandonados: una sola vez al montar (la lista trae documentos completos, solo se usa el conteo)
+  useEffect(() => {
     fetch('/api/abandonos')
       .then(r => r.json())
       .then((data: unknown[]) => setAbandonosCount(Array.isArray(data) ? data.length : 0))
       .catch(() => {});
-  }, [pathname]);
+  }, []);
 
-  // Polling cada 30s para notificaciones de nuevos pedidos
+  // Polling cada 60s (se omite con la pestaña oculta) para notificaciones de nuevos pedidos
   useEffect(() => {
     const interval = setInterval(async () => {
+      if (document.hidden) return; // pestaña en segundo plano: no consultar
       try {
         const d = await fetch('/api/admin/stats').then(r => r.json());
         setPendingOrders(d.pendingOrders ?? 0);
@@ -186,7 +190,7 @@ export default function AdminNav() {
         }
         prevNewOrdersRef.current = newCount;
       } catch {}
-    }, 30_000);
+    }, 60_000);
     return () => clearInterval(interval);
   }, []);
 
@@ -202,8 +206,9 @@ export default function AdminNav() {
         <Image
           src="/images/logo-la-tienda-silvestrista.png"
           alt="La Tienda Silvestrista"
-          height={13}
-          width={138}
+          height={345}
+          width={3667}
+          sizes="140px"
           style={{ height: '13px', width: 'auto', filter: 'brightness(0) invert(1)' }}
         />
       </div>
@@ -307,8 +312,9 @@ export default function AdminNav() {
           <Image
             src="/images/logo-la-tienda-silvestrista.png"
             alt="La Tienda Silvestrista"
-            height={13}
-            width={138}
+            height={345}
+            width={3667}
+            sizes="140px"
             style={{ height: '13px', width: 'auto', filter: 'brightness(0) invert(1)' }}
           />
         </div>

@@ -4,16 +4,8 @@ import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { Order, Product, OrderStatus, SalesChannel, PaymentMethod } from '@/types';
-import * as XLSX from 'xlsx';
-import Swal from 'sweetalert2';
+import { Swal, Toast } from '@/lib/swal';
 
-const Toast = Swal.mixin({
-  toast: true,
-  position: 'top-end',
-  showConfirmButton: false,
-  timer: 3000,
-  timerProgressBar: true,
-});
 
 const showErrorToast = (msg: string) => Toast.fire({ icon: 'error', title: msg });
 const showSuccessToast = (msg: string) => Toast.fire({ icon: 'success', title: msg });
@@ -48,12 +40,47 @@ function normalizePM(raw: string | undefined): PaymentMethod {
 import { DEPARTMENTS } from '@/lib/colombia';
 import { ClientDateTime } from '@/components/ClientDateTime';
 
+function mapRawOrders(raw: unknown): Order[] {
+  const STATUS_MAP: Record<string, Order['status']> = {
+    'PAID': 'CONFIRMADO',
+    'PAGADO': 'CONFIRMADO',
+    'PEDIDO TOMADO': 'EN PREPARACIÓN',
+    'PENDING': 'PAGO PENDIENTE',
+    'PAGO SIN CONFIRMAR': 'PAGO PENDIENTE',
+  };
+
+  return (raw as Record<string, unknown>[]).map((doc) => {
+    const rawStatus = doc.status as string;
+    const mappedStatus: Order['status'] = STATUS_MAP[rawStatus] ?? (rawStatus as Order['status']);
+    return {
+      _id: String(doc._id),
+      orderId: doc.orderId as string,
+      items: doc.items as Order['items'],
+      totalPrice: doc.totalPrice as number,
+      shippingPrice: (doc.shippingPrice as number) ?? 0,
+      shippingDetails: doc.shippingDetails as Order['shippingDetails'],
+      paymentMethod: doc.paymentMethod as Order['paymentMethod'],
+      status: mappedStatus,
+      salesChannel: (doc.salesChannel as Order['salesChannel']) ?? 'Tienda Online',
+      notes: (doc.notes as string) ?? '',
+      trackingNumber: (doc.trackingNumber as string) ?? '',
+      carrier: (doc.carrier as string) ?? '',
+      transactionDetails: doc.transactionDetails as Order['transactionDetails'],
+      createdAt: doc.createdAt as string,
+      updatedAt: doc.updatedAt as string,
+      deleted: doc.deleted === true,
+    };
+  });
+}
+
 interface OrdersListProps {
   orders: Order[];
   products: Product[];
+  /** Si viene definido, `orders` solo trae los últimos N días (más los pedidos aún activos). */
+  windowDays?: number;
 }
 
-export default function OrdersList({ orders, products }: OrdersListProps) {
+export default function OrdersList({ orders, products, windowDays }: OrdersListProps) {
   const searchParams = useSearchParams();
 
   // Mantener estado local para actualizaciones rápidas e interactivas
@@ -63,6 +90,26 @@ export default function OrdersList({ orders, products }: OrdersListProps) {
   if (orders !== prevOrders) {
     setPrevOrders(orders);
     setLocalOrders(orders);
+  }
+
+  // Carga parcial: el servidor envía solo la ventana reciente; el historial completo se pide bajo demanda.
+  const [historyLoaded, setHistoryLoaded] = useState(!windowDays);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  async function loadFullHistory() {
+    if (historyLoaded || loadingHistory) return;
+    setLoadingHistory(true);
+    try {
+      const res = await fetch('/api/orders');
+      if (!res.ok) throw new Error('Error al cargar el historial');
+      setLocalOrders(mapRawOrders(await res.json()));
+      setHistoryLoaded(true);
+    } catch (err) {
+      console.error(err);
+      showErrorToast('No se pudo cargar el historial completo.');
+    } finally {
+      setLoadingHistory(false);
+    }
   }
 
   const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
@@ -104,6 +151,13 @@ export default function OrdersList({ orders, products }: OrdersListProps) {
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [cityFilter, setCityFilter] = useState('');
   const [productFilter, setProductFilter] = useState('');
+
+  // Buscar o filtrar por fechas pide el historial completo para no dar resultados incompletos
+  const needsHistory = search.trim().length >= 2 || !!dateFrom || !!dateTo || showTrash;
+  useEffect(() => {
+    if (needsHistory && !historyLoaded) void loadFullHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsHistory, historyLoaded]);
 
   const filterMunicipalities = useMemo(
     () => DEPARTMENTS.find(d => d.name === departmentFilter)?.municipalities ?? [],
@@ -635,36 +689,7 @@ export default function OrdersList({ orders, products }: OrdersListProps) {
       if (!ordersRes.ok) throw new Error('Error al cargar pedidos');
       const raw = await ordersRes.json();
 
-      const STATUS_MAP: Record<string, Order['status']> = {
-        'PAID': 'CONFIRMADO',
-        'PAGADO': 'CONFIRMADO',
-        'PEDIDO TOMADO': 'EN PREPARACIÓN',
-        'PENDING': 'PAGO PENDIENTE',
-        'PAGO SIN CONFIRMAR': 'PAGO PENDIENTE',
-      };
-
-      const fresh = (raw as Record<string, unknown>[]).map((doc) => {
-        const rawStatus = doc.status as string;
-        const mappedStatus: Order['status'] = STATUS_MAP[rawStatus] ?? (rawStatus as Order['status']);
-        return {
-          _id: String(doc._id),
-          orderId: doc.orderId as string,
-          items: doc.items as Order['items'],
-          totalPrice: doc.totalPrice as number,
-          shippingPrice: (doc.shippingPrice as number) ?? 0,
-          shippingDetails: doc.shippingDetails as Order['shippingDetails'],
-          paymentMethod: doc.paymentMethod as Order['paymentMethod'],
-          status: mappedStatus,
-          salesChannel: (doc.salesChannel as Order['salesChannel']) ?? 'Tienda Online',
-          notes: (doc.notes as string) ?? '',
-          trackingNumber: (doc.trackingNumber as string) ?? '',
-          carrier: (doc.carrier as string) ?? '',
-          transactionDetails: doc.transactionDetails as Order['transactionDetails'],
-          createdAt: doc.createdAt as string,
-          updatedAt: doc.updatedAt as string,
-          deleted: doc.deleted === true,
-        };
-      });
+      const fresh = mapRawOrders(raw);
 
       // 3. Auto-cancelar pedidos PAGO PENDIENTE con más de 24h
       let canceledCount = 0;
@@ -691,6 +716,7 @@ export default function OrdersList({ orders, products }: OrdersListProps) {
       }));
 
       setLocalOrders(finalMerged);
+      setHistoryLoaded(true); // el refresh descarga todos los pedidos
       setLastRefresh(new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }));
 
       let msg = '';
@@ -979,7 +1005,8 @@ export default function OrdersList({ orders, products }: OrdersListProps) {
 
 
 
-  function handleExportExcel() {
+  async function handleExportExcel() {
+    const XLSX = await import('xlsx');
     const targetOrders = localOrders.filter(o => 
       !o.deleted && (o.status === 'CONFIRMADO' || o.status === 'EN PREPARACIÓN')
     );
@@ -1039,7 +1066,8 @@ export default function OrdersList({ orders, products }: OrdersListProps) {
     XLSX.writeFile(wb, `Empaque_Pedidos_${new Date().toISOString().slice(0, 10)}.xlsx`);
   }
 
-  function handleExportOrdersExcel() {
+  async function handleExportOrdersExcel() {
+    const XLSX = await import('xlsx');
     if (filteredOrders.length === 0) {
       showErrorToast('No hay pedidos para exportar con los filtros actuales.');
       return;
@@ -1099,6 +1127,21 @@ export default function OrdersList({ orders, products }: OrdersListProps) {
 
   return (
     <div>
+      {!historyLoaded && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+          <span>
+            Mostrando pedidos de los últimos {windowDays} días y los que siguen activos. Los contadores y filtros no incluyen el historial anterior.
+          </span>
+          <button
+            onClick={loadFullHistory}
+            disabled={loadingHistory}
+            className="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-medium hover:bg-amber-100 disabled:opacity-50"
+          >
+            {loadingHistory ? 'Cargando...' : 'Cargar historial completo'}
+          </button>
+        </div>
+      )}
+
       {/* Panel de métricas */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">

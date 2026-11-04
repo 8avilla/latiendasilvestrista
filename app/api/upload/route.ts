@@ -1,11 +1,20 @@
 import sharp from 'sharp';
 import { uploadBlob } from '@/lib/azure';
+import { requireAdmin } from '@/lib/api-auth';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_DIMENSION = 1200;
 
 export async function POST(request: Request) {
-  const formData = await request.formData();
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return Response.json({ error: 'No se envió ningún archivo' }, { status: 400 });
+  }
   const file = formData.get('file') as File | null;
 
   if (!file) {

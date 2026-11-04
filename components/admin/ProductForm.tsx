@@ -4,15 +4,8 @@ import Image from 'next/image';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Product, CategoryDoc, VariantGroup } from '@/types';
-import Swal from 'sweetalert2';
+import { Swal, Toast } from '@/lib/swal';
 
-const Toast = Swal.mixin({
-  toast: true,
-  position: 'top-end',
-  showConfirmButton: false,
-  timer: 3000,
-  timerProgressBar: true,
-});
 
 type FormProduct = Omit<Product, 'id'>;
 
@@ -364,6 +357,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
           </span>
         </div>
         <input
+          data-testid="pf-name"
           value={form.name}
           onChange={e => setField('name', e.target.value)}
           onBlur={() => touch('name')}
@@ -379,6 +373,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
         <div className="flex flex-col gap-1">
           <label className="text-xs uppercase tracking-widest text-gray-500 font-medium">Categoría</label>
           <select
+            data-testid="pf-category"
             value={form.category}
             onChange={e => setField('category', e.target.value)}
             onBlur={() => touch('category')}
@@ -395,6 +390,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
           <input
             type="number"
             min={0}
+            data-testid="pf-price"
             value={form.price || ''}
             onChange={e => setField('price', Number(e.target.value))}
             onBlur={() => touch('price')}
@@ -415,6 +411,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
           <input
             type="number"
             min={0}
+            data-testid="pf-cost"
             value={form.purchaseCost ?? ''}
             onChange={e => setField('purchaseCost', e.target.value === '' ? undefined : Number(e.target.value))}
             className="border border-gray-200 focus:border-green-400 rounded-lg px-4 py-2.5 text-sm focus:outline-none transition-colors w-full max-w-xs"
@@ -445,6 +442,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
         </div>
         <textarea
           rows={3}
+          data-testid="pf-description"
           value={form.description}
           onChange={e => setField('description', e.target.value)}
           onBlur={() => touch('description')}
@@ -565,6 +563,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
           {form.images.map((url, i) => (
             <div
               key={url + i}
+              data-testid="pf-image"
               draggable
               onDragStart={() => setDragImgIndex(i)}
               onDragEnter={() => setDragImgOver(i)}
@@ -640,7 +639,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
 
         {showError('images') && <FieldError msg={formErrors.images} />}
 
-        <input ref={fileRef} type="file" accept="image/*" multiple className="hidden"
+        <input data-testid="pf-file" ref={fileRef} type="file" accept="image/*" multiple className="hidden"
           onChange={handleFileChange} disabled={uploading} />
       </div>
 
@@ -772,6 +771,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
               <input
                 type="number"
                 min={0}
+                data-testid="pf-stock"
                 value={form.stock ?? ''}
                 onChange={e => setField('stock', e.target.value === '' ? null : Math.max(0, Number(e.target.value)))}
                 className="border border-blue-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400 w-32"
@@ -858,6 +858,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
 
               <input
                 ref={popupFileRef}
+                data-testid="pf-popup-file"
                 type="file"
                 accept="image/*"
                 className="hidden"
@@ -871,7 +872,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
 
       {/* Botones */}
       <div className="flex items-center gap-3 pt-2">
-        <button type="submit" disabled={saving || uploading}
+        <button type="submit" data-testid="pf-submit" disabled={saving || uploading}
           className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-6 py-2.5 rounded-full text-sm font-semibold transition-colors">
           {saving ? 'Guardando...' : initial?.id ? 'Guardar cambios' : 'Crear producto'}
         </button>

@@ -1,3 +1,4 @@
+import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
 import { sendOrderConfirmedEmail } from '@/lib/mail';
 import { Order } from '@/types';
@@ -100,6 +101,7 @@ export async function POST(request: Request) {
       console.log(`Pedido ${orderId}: guardado paymentId Bold sin cambio de estado`);
     }
 
+    invalidate(TAGS.dashboard);
     return Response.json({ success: true });
   } catch (error) {
     console.error('Error al procesar webhook de Bold:', error);

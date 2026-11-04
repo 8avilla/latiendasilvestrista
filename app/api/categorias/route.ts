@@ -1,3 +1,4 @@
+import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
 
 export async function GET() {
@@ -25,5 +26,6 @@ export async function POST(request: Request) {
     updatedAt: now,
   });
 
+  invalidate(TAGS.categories);
   return Response.json({ id: result.insertedId.toString() }, { status: 201 });
 }

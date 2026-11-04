@@ -1,3 +1,4 @@
+import { invalidate, TAGS } from '@/lib/store-data';
 import { Db } from 'mongodb';
 import { ObjectId } from 'mongodb';
 import { OrderItem } from '@/types';
@@ -19,4 +20,5 @@ export async function decrementStock(db: Db, items: OrderItem[]) {
       }
     } catch { /* skip items with invalid IDs */ }
   }
+  invalidate(TAGS.products);
 }

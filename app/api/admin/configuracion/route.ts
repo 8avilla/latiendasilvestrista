@@ -1,3 +1,4 @@
+import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
 
 const DEFAULT: Record<string, unknown> = {
@@ -37,5 +38,6 @@ export async function PUT(request: Request) {
     { $set: { ...body, updatedAt: new Date() } },
     { upsert: true }
   );
+  invalidate(TAGS.settings);
   return Response.json({ ok: true });
 }

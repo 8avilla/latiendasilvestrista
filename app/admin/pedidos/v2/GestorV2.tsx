@@ -3,17 +3,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import { Order, OrderStatus, SalesChannel, PaymentMethod } from '@/types';
-import * as XLSX from 'xlsx';
-import Swal from 'sweetalert2';
+import { Swal, Toast } from '@/lib/swal';
 import { ClientDateTime } from '@/components/ClientDateTime';
 
-const Toast = Swal.mixin({
-  toast: true,
-  position: 'top-end',
-  showConfirmButton: false,
-  timer: 3000,
-  timerProgressBar: true,
-});
 const showError = (msg: string) => Toast.fire({ icon: 'error', title: msg });
 const showSuccess = (msg: string) => Toast.fire({ icon: 'success', title: msg });
 
@@ -333,7 +325,8 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
     }
   }
 
-  function handleExportExcel() {
+  async function handleExportExcel() {
+    const XLSX = await import('xlsx');
     if (filtered.length === 0) {
       showError('No hay pedidos para exportar.');
       return;
@@ -482,7 +475,8 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
     }
   }
 
-  function handleExportPedidosExcel() {
+  async function handleExportPedidosExcel() {
+    const XLSX = await import('xlsx');
     if (filtered.length === 0) {
       showError('No hay pedidos para exportar con los filtros actuales.');
       return;
@@ -743,10 +737,11 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
       {isDrawerOpen && editingOrder && (
         <>
           <div
+            data-testid="drawer-backdrop"
             className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40"
             onClick={() => { if (!isSaving && !isDeleting) closeDrawer(); }}
           />
-          <div className="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 flex flex-col border-l border-gray-200 shadow-2xl text-black">
+          <div data-testid="order-drawer" className="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 flex flex-col border-l border-gray-200 shadow-2xl text-black">
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 shrink-0">
               <div>
@@ -762,6 +757,7 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
               </div>
               <button
                 onClick={closeDrawer}
+                aria-label="Cerrar"
                 disabled={isSaving || isDeleting}
                 className="text-gray-400 hover:text-black transition-colors p-1 disabled:opacity-50"
               >
@@ -790,6 +786,7 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
                         <strong className="block text-black mb-1">Nombre:</strong>
                         <input
                           type="text"
+                          data-testid="edit-name"
                           value={editShipping.name}
                           onChange={e => setEditShipping({ ...editShipping, name: e.target.value })}
                           disabled={isSaving}
@@ -801,6 +798,7 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
                           <strong className="block text-black mb-1">Celular:</strong>
                           <input
                             type="text"
+                            data-testid="edit-phone"
                             value={editShipping.phone}
                             onChange={e =>
                               setEditShipping({ ...editShipping, phone: e.target.value })
@@ -825,6 +823,7 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
                         <strong className="block text-black mb-1">Ciudad:</strong>
                         <input
                           type="text"
+                          data-testid="edit-city"
                           value={editShipping.city}
                           onChange={e => setEditShipping({ ...editShipping, city: e.target.value })}
                           disabled={isSaving}
@@ -835,6 +834,7 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
                         <strong className="block text-black mb-1">Dirección:</strong>
                         <input
                           type="text"
+                          data-testid="edit-address"
                           value={editShipping.address}
                           onChange={e =>
                             setEditShipping({ ...editShipping, address: e.target.value })
@@ -854,16 +854,17 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
                   Mover a estado
                 </label>
                 <select
+                  data-testid="edit-status"
                   value={editStatus}
                   onChange={e => setEditStatus(e.target.value as OrderStatus)}
                   disabled={isSaving || isDeleting}
                   className="block w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-600/20 focus:border-red-600 transition-all"
                 >
-                  <option value="CONFIRMADO">Pagado</option>
-                  <option value="EN PREPARACIÓN">Pagado</option>
-                  <option value="ENVIADO">Enviado</option>
-                  <option value="ENTREGADO">Entregado</option>
-                  <option value="CANCELADO">Cancelado</option>
+                  {ALL_STATUSES.map(s => (
+                    <option key={s} value={s}>
+                      {STATUS_LABELS[s]}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -878,6 +879,7 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
                       Transportadora
                     </label>
                     <select
+                      data-testid="edit-carrier"
                       value={editCarrier}
                       onChange={e => setEditCarrier(e.target.value)}
                       disabled={isSaving || isDeleting}
@@ -900,6 +902,7 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
                     </label>
                     <input
                       type="text"
+                      data-testid="edit-tracking"
                       value={editTrackingNumber}
                       onChange={e => setEditTrackingNumber(e.target.value)}
                       disabled={isSaving || isDeleting}
@@ -916,6 +919,7 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
                   Método de Pago
                 </label>
                 <select
+                  data-testid="edit-payment"
                   value={editPaymentMethod}
                   onChange={e => setEditPaymentMethod(e.target.value as PaymentMethod)}
                   disabled={isSaving || isDeleting}
@@ -936,6 +940,7 @@ export default function GestorV2({ initialOrders }: GestorV2Props) {
                 </label>
                 <textarea
                   rows={3}
+                  data-testid="edit-notes"
                   value={editNotes}
                   onChange={e => setEditNotes(e.target.value)}
                   disabled={isSaving || isDeleting}
@@ -1132,7 +1137,7 @@ function OrderCard({ order, onOpen }: OrderCardProps) {
   const statusLabel = STATUS_LABELS[order.status] ?? order.status;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+    <div data-testid="order-card" data-order-id={order.orderId} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
       {/* Header */}
       <div className="bg-gray-50 px-4 py-3 flex items-center justify-between gap-3">
         <span className="text-[10px] font-mono text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded">

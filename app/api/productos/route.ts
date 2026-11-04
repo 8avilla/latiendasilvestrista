@@ -1,4 +1,7 @@
+import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
+import { requireAdmin, readJson } from '@/lib/api-auth';
+import { parseProductInput } from '@/lib/product-input';
 
 export async function GET() {
   const db = await getDb();
@@ -8,17 +11,20 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const db = await getDb();
-  const data = await request.json();
-  const now = new Date();
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
+  const parsed = parseProductInput(await readJson(request));
+  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
+
+  const db = await getDb();
+  const now = new Date();
   const result = await db.collection('products').insertOne({
-    ...data,
-    price: Number(data.price),
-    variantGroups: data.variantGroups ?? [],
+    ...parsed.value,
     createdAt: now,
     updatedAt: now,
   });
 
+  invalidate(TAGS.products);
   return Response.json({ id: result.insertedId.toString() }, { status: 201 });
 }

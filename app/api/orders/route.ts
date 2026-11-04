@@ -1,3 +1,4 @@
+import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
 import { NextRequest } from 'next/server';
 import { sendOrderConfirmedEmail, sendOrderReceivedEmail, sendOrderInPreparationEmail, sendOrderShippedEmail } from '@/lib/mail';
@@ -79,6 +80,7 @@ export async function POST(request: Request) {
       );
     }
 
+    invalidate(TAGS.dashboard);
     return Response.json({ orderId, order: orderDoc }, { status: 201 });
   } catch (error) {
     console.error('Error al crear el pedido:', error);
@@ -193,6 +195,7 @@ export async function PUT(request: Request) {
       );
     }
 
+    invalidate(TAGS.dashboard);
     return Response.json({ success: true, message: 'Pedido actualizado correctamente' });
   } catch (error) {
     console.error('Error al actualizar pedido:', error);
@@ -219,6 +222,7 @@ export async function DELETE(request: Request) {
       return Response.json({ error: 'Pedido no encontrado' }, { status: 404 });
     }
 
+    invalidate(TAGS.dashboard);
     return Response.json({ success: true, message: 'Pedido movido a la papelera' });
   } catch (error) {
     console.error('Error al eliminar pedido:', error);

@@ -1,8 +1,10 @@
+import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
 import { sendOrderConfirmedEmail } from '@/lib/mail';
 import { Order } from '@/types';
 
-const BOLD_API_URL = 'https://payments.api.bold.co/v2/payment-voucher';
+// BOLD_API_URL solo se redefine en pruebas (servidor Bold simulado); en producción no se define.
+const BOLD_API_URL = process.env.BOLD_API_URL || 'https://payments.api.bold.co/v2/payment-voucher';
 const BOLD_API_KEY = process.env.NEXT_PUBLIC_BOLD_API_KEY;
 
 interface BoldTransaction {
@@ -120,5 +122,6 @@ export async function POST(request: Request) {
     })
   );
 
+  invalidate(TAGS.dashboard);
   return Response.json({ synced: pendingOrders.length, updated, results });
 }

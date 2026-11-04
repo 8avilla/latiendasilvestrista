@@ -7,6 +7,12 @@ const FROM = `${process.env.MAILGUN_FROM_NAME || 'La Tienda Silvestrista'} <${pr
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://latiendasilvestrista.com';
 
 async function sendMail(to: string, subject: string, html: string): Promise<void> {
+  // Red de seguridad para pruebas: si MAIL_ONLY_TO está definido, solo se envía a esa dirección.
+  const only = process.env.MAIL_ONLY_TO;
+  if (only && to.trim().toLowerCase() !== only.trim().toLowerCase()) {
+    console.warn(`[mail] destinatario omitido por MAIL_ONLY_TO: ${to}`);
+    return;
+  }
   const body = new URLSearchParams({ from: FROM, to, subject, html });
   const credentials = Buffer.from(`api:${MAILGUN_API_KEY}`).toString('base64');
 

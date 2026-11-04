@@ -5,7 +5,8 @@ import "./globals.css";
 import { CartProvider } from "@/components/CartProvider";
 import { PopupProvider } from "@/components/PopupProvider";
 import StoreShell from "@/components/StoreShell";
-import { getDb } from "@/lib/mongodb";
+import WebVitals from "@/components/WebVitals";
+import { getAnnouncement } from "@/lib/store-data";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -79,9 +80,7 @@ const websiteJsonLd = {
 
 async function getAnnouncementSettings(): Promise<{ text: string; enabled: boolean } | undefined> {
   try {
-    const db = await getDb();
-    const doc = await db.collection('settings').findOne({ _id: 'main' as unknown as import('mongodb').ObjectId });
-    if (doc?.announcement) return doc.announcement as { text: string; enabled: boolean };
+    return (await getAnnouncement()) ?? undefined;
   } catch { /* fallback to defaults */ }
   return undefined;
 }
@@ -109,6 +108,7 @@ export default async function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col bg-white">
+        <WebVitals />
         <CartProvider>
           <PopupProvider>
             <StoreShell announcement={announcement}>

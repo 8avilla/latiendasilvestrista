@@ -1,11 +1,17 @@
+import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
+import { requireAdmin, readJson } from '@/lib/api-auth';
 
 export async function POST(request: Request) {
-  const body = await request.json() as { collection: string; ids: string[] };
-  const { collection, ids } = body;
+  const denied = await requireAdmin();
+  if (denied) return denied;
 
-  if (!collection || !Array.isArray(ids)) {
+  const body = (await readJson(request)) as { collection?: string; ids?: unknown[] } | undefined;
+  const collection = body?.collection;
+  const ids = body?.ids;
+
+  if (!collection || !Array.isArray(ids) || !ids.every(i => typeof i === 'string' && ObjectId.isValid(i))) {
     return Response.json({ error: 'Datos inválidos' }, { status: 400 });
   }
 
@@ -17,7 +23,7 @@ export async function POST(request: Request) {
   const db = await getDb();
 
   await db.collection(collection).bulkWrite(
-    ids.map((id, index) => ({
+    (ids as string[]).map((id, index) => ({
       updateOne: {
         filter: { _id: new ObjectId(id) },
         update: { $set: { [positionField]: index } },
@@ -26,5 +32,6 @@ export async function POST(request: Request) {
     { ordered: false }
   );
 
+  invalidate(collection === 'categories' ? TAGS.categories : TAGS.products);
   return Response.json({ ok: true });
 }

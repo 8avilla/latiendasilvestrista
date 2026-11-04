@@ -66,7 +66,7 @@ export default function ProductGrid({ products, categories }: ProductGridProps) 
             <ProductCard
               key={product.id}
               product={product}
-              priority={i < 4}
+              priority={false}
               delay={Math.min(i, 7) * 70}
             />
           ))}

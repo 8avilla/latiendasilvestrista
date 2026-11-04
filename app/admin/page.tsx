@@ -1,7 +1,9 @@
+import { unstable_cache } from 'next/cache';
+import { TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
 import Link from 'next/link';
 import { ClientDateTime } from '@/components/ClientDateTime';
-import DashboardCharts from './DashboardCharts';
+import DashboardCharts from './DashboardChartsLazy';
 import RefreshDashboardButton from './RefreshDashboardButton';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +20,90 @@ const STATUS_META: Record<string, { label: string; color: string; bar: string }>
   'ENTREGADO':      { label: 'Entregado',        color: 'text-teal-600',   bar: 'bg-teal-400' },
   'CANCELADO':      { label: 'Cancelado',        color: 'text-red-500',    bar: 'bg-red-300' },
 };
+
+// ── Colombian business-day helpers ──────────────────────────────────────────
+
+function easterSunday(year: number): Date {
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  const d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day   = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+function addDays(date: Date, n: number): Date {
+  return new Date(date.getTime() + n * 86400000);
+}
+
+function toNextMonday(date: Date): Date {
+  const dow = date.getUTCDay();
+  if (dow === 1) return date;
+  return addDays(date, dow === 0 ? 1 : 8 - dow);
+}
+
+function colombianHolidays(year: number): Set<string> {
+  const easter = easterSunday(year);
+  const dates: Date[] = [
+    new Date(Date.UTC(year, 0, 1)),   // Año Nuevo
+    new Date(Date.UTC(year, 4, 1)),   // Día del Trabajo
+    new Date(Date.UTC(year, 6, 20)),  // Independencia
+    new Date(Date.UTC(year, 7, 7)),   // Batalla de Boyacá
+    new Date(Date.UTC(year, 11, 8)),  // Inmaculada Concepción
+    new Date(Date.UTC(year, 11, 25)), // Navidad
+    addDays(easter, -3),              // Jueves Santo
+    addDays(easter, -2),              // Viernes Santo
+    // Ley Emiliani — moved to next Monday
+    toNextMonday(new Date(Date.UTC(year, 0, 6))),    // Reyes Magos
+    toNextMonday(new Date(Date.UTC(year, 2, 19))),   // San José
+    toNextMonday(addDays(easter, 39)),                // Ascensión
+    toNextMonday(addDays(easter, 60)),                // Corpus Christi
+    toNextMonday(addDays(easter, 68)),                // Sagrado Corazón
+    toNextMonday(new Date(Date.UTC(year, 5, 29))),   // San Pedro y San Pablo
+    toNextMonday(new Date(Date.UTC(year, 7, 15))),   // Asunción
+    toNextMonday(new Date(Date.UTC(year, 9, 12))),   // Día de la Raza
+    toNextMonday(new Date(Date.UTC(year, 10, 1))),   // Todos los Santos
+    toNextMonday(new Date(Date.UTC(year, 10, 11))),  // Independencia de Cartagena
+  ];
+  return new Set(dates.map(d => d.toISOString().slice(0, 10)));
+}
+
+function businessHoursBetween(start: Date, end: Date): number {
+  if (end <= start) return 0;
+  const yearSet = new Set<number>();
+  for (let y = start.getUTCFullYear(); y <= end.getUTCFullYear(); y++) yearSet.add(y);
+  const holidays = new Set<string>();
+  yearSet.forEach(y => colombianHolidays(y).forEach(h => holidays.add(h)));
+
+  let hours = 0;
+  let cursor = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()));
+  while (cursor < end) {
+    const nextDay = addDays(cursor, 1);
+    const dow = cursor.getUTCDay();
+    const isWorkday = dow !== 0 && dow !== 6 && !holidays.has(cursor.toISOString().slice(0, 10));
+    if (isWorkday) {
+      const sliceStart = cursor < start ? start : cursor;
+      const sliceEnd   = nextDay < end  ? nextDay : end;
+      hours += (sliceEnd.getTime() - sliceStart.getTime()) / 3600000;
+    }
+    cursor = nextDay;
+  }
+  return hours;
+}
+
+function fmtHours(h: number): string {
+  if (h <= 0) return '—';
+  if (h < 24) return `${Math.round(h)}h`;
+  const days = Math.floor(h / 24);
+  const rem  = Math.round(h % 24);
+  return rem > 0 ? `${days}d ${rem}h` : `${days}d`;
+}
+
+// ────────────────────────────────────────────────────────────────────────────
 
 function colTime() {
   const now = new Date();
@@ -47,7 +133,7 @@ function Delta({ value, text }: { value: number | null, text: string }) {
   );
 }
 
-async function getData() {
+async function getDataUncached() {
   const db = await getDb();
   const { startDay, startYesterday, startMonth, startLastMonth, start7Days, col } = colTime();
 
@@ -171,12 +257,11 @@ async function getData() {
       { $group: { _id: null, total: { $sum: '$total' } } }
     ]).toArray(),
 
-    // Tiempos de despacho (últimos 30 días)
-    db.collection('orders').aggregate([
-      { $match: { status: { $in: ['ENVIADO', 'ENTREGADO'] }, createdAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) }, deleted: { $ne: true } } },
-      { $project: { durationHours: { $divide: [{ $subtract: [{ $toDate: '$updatedAt' }, { $toDate: '$createdAt' }] }, 3600000] } } },
-      { $group: { _id: null, avgHours: { $avg: '$durationHours' } } }
-    ]).toArray(),
+    // Tiempos de despacho — registros individuales para cálculo en JS
+    db.collection('orders').find(
+      { status: { $in: ['ENVIADO', 'ENTREGADO'] }, createdAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) }, deleted: { $ne: true } },
+      { projection: { createdAt: 1, updatedAt: 1 } }
+    ).toArray(),
 
     // Productos hueso (Sin ventas en 30 días)
     (async () => {
@@ -268,7 +353,20 @@ async function getData() {
   const totalChannel  = channelAgg.reduce((a, c) => a + c.total, 0);
   const maxStatus     = Math.max(...statusAgg.map(s => s.count), 1);
   const abandonedTotal = abandonedAgg[0]?.total ?? 0;
-  const dispatchAvgHours = dispatchTimeAgg[0]?.avgHours ?? 0;
+
+  // Compute linear & business-day dispatch averages in JS
+  const dispatchOrders = (dispatchTimeAgg as unknown) as { createdAt: unknown; updatedAt: unknown }[];
+  let totalLinearHours = 0, totalBizHours = 0;
+  for (const o of dispatchOrders) {
+    const start = new Date(o.createdAt as string | Date);
+    const end   = new Date(o.updatedAt as string | Date);
+    if (end > start) {
+      totalLinearHours += (end.getTime() - start.getTime()) / 3600000;
+      totalBizHours    += businessHoursBetween(start, end);
+    }
+  }
+  const dispatchAvgHours    = dispatchOrders.length > 0 ? totalLinearHours    / dispatchOrders.length : 0;
+  const dispatchAvgBizHours = dispatchOrders.length > 0 ? totalBizHours       / dispatchOrders.length : 0;
   // Alerta de caída de conversión checkout→pago
   const thisWeekConv = Object.fromEntries((convThisWeekAgg as { _id: string; count: number }[]).map(e => [e._id, e.count]));
   const prevWeekConv = Object.fromEntries((convPrevWeekAgg as { _id: string; count: number }[]).map(e => [e._id, e.count]));
@@ -316,7 +414,7 @@ async function getData() {
     topProducts, recentOrders,
     channelAgg, totalChannel,
     geoAgg,
-    alerts, totalProducts, abandonedTotal, dispatchAvgHours, staleProducts,
+    alerts, totalProducts, abandonedTotal, dispatchAvgHours, dispatchAvgBizHours, staleProducts,
     monthProfit, prevMonthProfit, profitMargin,
     funnelData,
     deltaToday: pct(todaySales, ydaySales),
@@ -327,6 +425,13 @@ async function getData() {
   };
 }
 
+// El dashboard lanza ~20 consultas: se cachea 60 s. Se invalida al sincronizar con Bold,
+// al recibir el webhook y al crear/editar/eliminar pedidos.
+const getData = unstable_cache(getDataUncached, ['admin-dashboard'], {
+  tags: [TAGS.dashboard],
+  revalidate: 60,
+});
+
 export default async function DashboardPage() {
   const d = await getData();
 
@@ -334,7 +439,7 @@ export default async function DashboardPage() {
     { label: 'Ventas hoy',      value: `$${d.todaySales.toLocaleString('es-CO')}`,          sub: `${d.todaySales === 0 && d.ydaySales === 0 ? '—' : d.ydaySales > 0 ? `Ayer: $${d.ydaySales.toLocaleString('es-CO')}` : 'Sin ventas ayer'}`, delta: d.deltaToday, deltaText: 'vs ayer', accent: 'text-red-600' },
     { label: 'Ventas del mes',  value: `$${d.monthSales.toLocaleString('es-CO')}`,          sub: `${d.monthCount} pedidos`,                delta: d.deltaMonth, deltaText: 'vs mes pasado', accent: 'text-red-600' },
     { label: 'Ganancia neta',   value: d.monthProfit !== null ? `$${Math.round(d.monthProfit).toLocaleString('es-CO')}` : '—', sub: d.profitMargin !== null ? `Margen ${d.profitMargin}% este mes` : 'Agrega costos a tus productos', delta: d.deltaProfit, deltaText: 'vs mes pasado', accent: 'text-green-600' },
-    { label: 'Tiempo despacho', value: d.dispatchAvgHours > 0 ? `${Math.round(d.dispatchAvgHours)}h` : '—', sub: 'promedio (30 días)',      delta: null, deltaText: '',        accent: 'text-indigo-600' },
+    { label: 'Tiempo despacho', value: fmtHours(d.dispatchAvgHours), sub: `${fmtHours(d.dispatchAvgBizHours)} hábiles · 30 días`, delta: null, deltaText: '', accent: 'text-indigo-600' },
     { label: 'Pedidos activos', value: String(d.activeOrders),                               sub: 'por gestionar',                          delta: null, deltaText: '',        accent: d.activeOrders > 0 ? 'text-orange-500' : 'text-gray-400' },
     { label: 'Ticket promedio', value: `$${Math.round(d.avgTicket).toLocaleString('es-CO')}`, sub: 'este mes',                               delta: d.deltaAvg, deltaText: 'vs mes pasado',   accent: 'text-gray-700' },
   ];

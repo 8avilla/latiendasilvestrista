@@ -6,7 +6,12 @@
     "dev": "node scripts/run.mjs dev",
     "build": "next build",
     "start": "node scripts/run.mjs start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:clone": "node --env-file=.env.local scripts/clone-db.mjs",
+    "dev:test": "node scripts/run-test-server.mjs dev",
+    "start:test": "node scripts/run-test-server.mjs start",
+    "seed:test": "node scripts/seed-test-data.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@azure/storage-blob": "^12.32.0",
@@ -21,6 +26,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

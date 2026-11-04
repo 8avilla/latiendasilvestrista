@@ -2,15 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Swal from 'sweetalert2';
+import { Toast } from '@/lib/swal';
 
-const Toast = Swal.mixin({
-  toast: true,
-  position: 'top-end',
-  showConfirmButton: false,
-  timer: 3000,
-  timerProgressBar: true,
-});
 
 export default function RefreshDashboardButton() {
   const router = useRouter();

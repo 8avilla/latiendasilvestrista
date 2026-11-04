@@ -261,7 +261,7 @@ export default function ProductsList({ initial, categories }: Props) {
 
       {/* Info bar */}
       <div className="flex items-center justify-between mt-2">
-        <p className="text-xs text-gray-400">
+        <p data-testid="product-count" className="text-xs text-gray-400">
           {saving ? 'Guardando orden...' : reorderError ? <span className="text-red-500">{reorderError}</span> : filtersActive ? <span>{filteredItems.length} de {items.length} productos <span className="text-gray-300">· limpia los filtros para reordenar</span></span> : `${items.length} productos · arrastra ⠿ para reordenar`}
         </p>
         {filtersActive && (
@@ -294,6 +294,9 @@ export default function ProductsList({ initial, categories }: Props) {
           return (
             <div
               key={p.id}
+              data-testid="product-row"
+              data-product-id={p.id}
+              data-name={p.name}
               draggable={!filtersActive}
               onDragStart={() => !filtersActive && handleDragStart(globalIndex)}
               onDragEnter={() => !filtersActive && handleDragEnter(globalIndex)}

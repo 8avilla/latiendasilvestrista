@@ -48,8 +48,9 @@ export default function Header() {
           <Image
             src="/images/logo-la-tienda-silvestrista.png"
             alt="La Tienda Silvestrista"
-            height={24}
-            width={255}
+            height={345}
+            width={3667}
+            sizes="260px"
             className="h-4 sm:h-5 lg:h-6 w-auto"
             priority
           />

@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+        continue-on-error: true # quitar cuando el lint esté limpio
+      - run: npm run build
+        env:
+          # Sin base real el build igual funciona: las páginas con caché se rellenan en la primera visita.
+          DATABASE_URL: mongodb://localhost:27017/ci
+      - name: Presupuesto de JS del cliente
+        run: node scripts/check-bundle.mjs

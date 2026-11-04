@@ -19,6 +19,9 @@ async function getProducts(): Promise<AdminProduct[]> {
     active: doc.active !== false,
     soldOut: doc.soldOut === true,
     freeShipping: doc.freeShipping === true,
+    stock: (doc.stock as number | null | undefined) ?? null,
+    stockTracked: doc.stockTracked === true,
+    lastUnits: doc.lastUnits === true,
   }));
 }
 
