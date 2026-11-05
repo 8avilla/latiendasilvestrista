@@ -61,7 +61,10 @@ test.describe('Bold · webhook', () => {
   test('payload inválido, sin reference u orden inexistente', async ({ request }) => {
     expect((await webhook(request, { foo: 'bar' })).status()).toBe(400);
     expect((await webhook(request, { type: 'SALE_APPROVED', data: {} })).status()).toBe(400);
-    expect((await webhook(request, event('SALE_APPROVED', 'TEST-NO-EXISTE'))).status()).toBe(404);
+    // Orden desconocida: 200 para que Bold no reintente (también cubre "Probar el webhook" del panel)
+    const unknown = await webhook(request, event('SALE_APPROVED', 'TEST-NO-EXISTE'));
+    expect(unknown.status()).toBe(200);
+    expect((await unknown.json()).ignored).toBe('order_not_found');
   });
 
   test('SALE_APPROVED confirma el pedido, descuenta stock una vez y guarda el paymentId', async ({ request }) => {
