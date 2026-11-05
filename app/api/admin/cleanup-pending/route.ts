@@ -1,8 +1,11 @@
+import { requireAdminRole } from '@/lib/api-auth';
 import { getDb } from '@/lib/mongodb';
 
 // Marca como eliminados los pedidos PAGO PENDIENTE duplicados del mismo email,
 // conservando solo el más reciente por email+total.
 export async function POST() {
+  const denied = await requireAdminRole();
+  if (denied) return denied;
   const db = await getDb();
 
   const pending = await db

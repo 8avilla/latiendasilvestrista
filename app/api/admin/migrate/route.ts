@@ -1,3 +1,4 @@
+import { requireAdminRole } from '@/lib/api-auth';
 import { getDb } from '@/lib/mongodb';
 
 const MIGRATIONS = [
@@ -13,6 +14,8 @@ const MIGRATIONS = [
 ];
 
 export async function POST() {
+  const denied = await requireAdminRole();
+  if (denied) return denied;
   const db = await getDb();
   const results: { from: string; to: string; updated: number }[] = [];
 

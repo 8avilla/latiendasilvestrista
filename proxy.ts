@@ -17,10 +17,17 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const ADMIN_ONLY = ['/admin/usuarios', '/admin/configuracion'];
+
   // Verificar token firmado
   const payload = verifyToken(session);
   if (!payload || !payload.userId) {
     return NextResponse.redirect(new URL('/admin/login', request.url));
+  }
+
+  // Los editores gestionan la tienda, pero no tienen privilegios de administrador
+  if (payload.role === 'editor' && ADMIN_ONLY.some(p => pathname === p || pathname.startsWith(p + '/'))) {
+    return NextResponse.redirect(new URL('/admin', request.url));
   }
 
   return NextResponse.next();

@@ -7,6 +7,9 @@ export async function GET() {
   if (!auth) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   }
+  if (auth.role !== 'admin') {
+    return NextResponse.json({ error: 'Permisos insuficientes. Solo administradores pueden gestionar usuarios.' }, { status: 403 });
+  }
 
   try {
     const db = await getDb();

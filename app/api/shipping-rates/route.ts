@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/api-auth';
 import { getDb } from '@/lib/mongodb';
 
 const COLLECTION = 'shippingConfig';
@@ -13,6 +14,8 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const db = await getDb();
   const { defaultPrice, rates } = await request.json();
 

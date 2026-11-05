@@ -1,3 +1,4 @@
+import { requireAdminRole } from '@/lib/api-auth';
 import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
 
@@ -24,6 +25,8 @@ const DEFAULT: Record<string, unknown> = {
 };
 
 export async function GET() {
+  const denied = await requireAdminRole();
+  if (denied) return denied;
   const db = await getDb();
   const doc = await db.collection('settings').findOne({ _id: 'main' as unknown as import('mongodb').ObjectId });
   const { _id, ...rest } = (doc ?? {}) as Record<string, unknown>;
@@ -31,6 +34,8 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  const denied = await requireAdminRole();
+  if (denied) return denied;
   const db = await getDb();
   const body = await request.json();
   await db.collection('settings').updateOne(

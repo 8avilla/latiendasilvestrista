@@ -138,6 +138,7 @@ export default function AdminNav() {
   const router = useRouter();
   const [pendingOrders, setPendingOrders] = useState(0);
   const [abandonosCount, setAbandonosCount] = useState(0);
+  const [role, setRole] = useState<'admin' | 'editor' | null>(null);
   const [open, setOpen] = useState(false);
   const prevNewOrdersRef = useRef(0);
   const initializedRef = useRef(false);
@@ -147,6 +148,14 @@ export default function AdminNav() {
     if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
       Notification.requestPermission();
     }
+  }, []);
+
+  // Rol de la sesión: Usuarios y Configuración son solo para administradores
+  useEffect(() => {
+    fetch('/api/admin/me')
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => setRole(d?.role ?? null))
+      .catch(() => {});
   }, []);
 
   // Actualizar badge al navegar
@@ -217,7 +226,7 @@ export default function AdminNav() {
       <nav className="flex-1 px-3 py-4 flex flex-col gap-0.5">
         <p className="text-[10px] uppercase tracking-widest text-gray-600 font-semibold px-3 mb-2">Gestión</p>
 
-        {NAV.map(item => {
+        {NAV.filter(item => item.href !== '/admin/usuarios' || role === 'admin').map(item => {
           const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
           return (
             <Link
@@ -252,7 +261,7 @@ export default function AdminNav() {
 
       {/* Bottom */}
       <div className="px-3 py-4 border-t border-white/10 flex flex-col gap-0.5">
-        <Link
+        {role === 'admin' && <Link
           href="/admin/configuracion"
           onClick={() => setOpen(false)}
           className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all relative ${
@@ -270,7 +279,7 @@ export default function AdminNav() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
           Configuración
-        </Link>
+        </Link>}
 
         <a
           href="/"

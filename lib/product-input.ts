@@ -17,7 +17,8 @@ export type ProductInput = {
   soldOut: boolean;
   showPopup: boolean;
   popupImage: string;
-  stock: number | null;
+  /** undefined = el cliente no envió stock (no se debe pisar el valor guardado). */
+  stock: number | null | undefined;
   stockTracked: boolean;
   lastUnits: boolean;
 };
@@ -57,8 +58,9 @@ export function parseProductInput(raw: unknown): Result {
     purchaseCost = c;
   }
 
-  let stock: number | null = null;
-  if (d.stock !== undefined && d.stock !== null && d.stock !== '') {
+  let stock: number | null | undefined = undefined;
+  if (d.stock === null || d.stock === '') stock = null;
+  else if (d.stock !== undefined) {
     const s = Number(d.stock);
     if (!Number.isFinite(s) || s < 0) return { ok: false, error: 'Stock inválido' };
     stock = Math.floor(s);
@@ -96,4 +98,27 @@ export function parseProductInput(raw: unknown): Result {
       lastUnits: bool(d.lastUnits),
     },
   };
+}
+
+/**
+ * Reglas que dependen de la base: la categoría debe existir y el nombre no puede repetirse
+ * (sin distinguir mayúsculas ni espacios a los lados). `excludeId` = el producto que se está editando.
+ */
+export async function checkProductRefs(
+  db: import('mongodb').Db,
+  value: Pick<ProductInput, 'name' | 'category'>,
+  excludeId?: string
+): Promise<Response | null> {
+  const cat = await db.collection('categories').findOne({ slug: value.category }, { projection: { _id: 1 } });
+  if (!cat) return Response.json({ error: 'La categoría no existe' }, { status: 400 });
+
+  const { ObjectId } = await import('mongodb');
+  const dup = await db
+    .collection('products')
+    .findOne(
+      { name: value.name, ...(excludeId ? { _id: { $ne: new ObjectId(excludeId) } } : {}) },
+      { collation: { locale: 'es', strength: 2 }, projection: { _id: 1 } }
+    );
+  if (dup) return Response.json({ error: 'Ya existe un producto con ese nombre' }, { status: 409 });
+  return null;
 }

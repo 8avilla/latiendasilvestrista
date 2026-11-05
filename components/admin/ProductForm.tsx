@@ -30,7 +30,7 @@ const DESC_MAX = 300;
 
 // ── Validaciones ─────────────────────────────────────────────────────────────
 
-function validateForm(form: FormProduct): FormErrors {
+function validateForm(form: FormProduct, categorySlugs?: string[]): FormErrors {
   const e: FormErrors = {};
   const name = form.name.trim();
 
@@ -42,7 +42,7 @@ function validateForm(form: FormProduct): FormErrors {
     e.name = 'Máximo 100 caracteres';
   }
 
-  if (!form.category) {
+  if (!form.category || (categorySlugs && categorySlugs.length > 0 && !categorySlugs.includes(form.category))) {
     e.category = 'Selecciona una categoría';
   }
 
@@ -170,7 +170,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
   const [dragImgOver, setDragImgOver] = useState<number | null>(null);
   const [rotatingIndex, setRotatingIndex] = useState<number | null>(null);
 
-  const formErrors = validateForm(form);
+  const formErrors = validateForm(form, categories.map(c => c.slug));
   const groupErrors = getGroupErrors(groupInputs);
   const hasFormErrors = Object.keys(formErrors).length > 0;
   const hasGroupErrors = groupErrors.some(e => e !== null);
@@ -320,18 +320,56 @@ export default function ProductForm({ initial }: ProductFormProps) {
     setApiError('');
     try {
       const isEdit = !!initial?.id;
+      // En edición, el stock solo se envía si el usuario lo cambió: evita pisar descuentos de pedidos que entraron mientras editaba.
+      const stockUnchanged = isEdit && (form.stock ?? null) === (initial!.stock ?? null) && !!form.stockTracked === !!initial!.stockTracked;
+      const payload: Record<string, unknown> = {
+        ...form,
+        price: Number(form.price),
+        purchaseCost: form.purchaseCost ? Number(form.purchaseCost) : null,
+        variantGroups: parseGroups(),
+      };
+      if (stockUnchanged) delete payload.stock;
       const res = await fetch(isEdit ? `/api/productos/${initial!.id}` : '/api/productos', {
         method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...form,
-          price: Number(form.price),
-          purchaseCost: form.purchaseCost ? Number(form.purchaseCost) : null,
-          variantGroups: parseGroups(),
-        }),
+        body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error('Error guardando producto');
+      if (!res.ok) {
+        // 400/409 traen un motivo útil (nombre repetido, categoría inexistente…); el resto, mensaje genérico
+        const data = await res.json().catch(() => ({}));
+        throw new Error((res.status === 409 || res.status === 400) && data?.error ? data.error : 'Error guardando producto');
+      }
       Toast.fire({ icon: 'success', title: 'Producto guardado correctamente' });
+      router.push('/admin/productos');
+      router.refresh();
+    } catch (err: unknown) {
+      setApiError(err instanceof Error ? err.message : 'Error desconocido');
+      setSaving(false);
+    }
+  }
+
+  // "Eliminar" oculta el producto de la tienda (active=false); no borra el documento ni afecta pedidos.
+  async function handleDelete() {
+    const result = await Swal.fire({
+      title: '¿Eliminar este producto?',
+      text: 'Se ocultará de la tienda. No se borra de la base de datos y los pedidos existentes no cambian.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!result.isConfirmed) return;
+    setSaving(true);
+    setApiError('');
+    try {
+      const res = await fetch(`/api/productos/${initial!.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: false }),
+      });
+      if (!res.ok) throw new Error('No se pudo eliminar el producto');
+      Toast.fire({ icon: 'success', title: 'Producto eliminado (oculto de la tienda)' });
       router.push('/admin/productos');
       router.refresh();
     } catch (err: unknown) {
@@ -351,12 +389,13 @@ export default function ProductForm({ initial }: ProductFormProps) {
       {/* Nombre */}
       <div className="flex flex-col gap-1">
         <div className="flex items-baseline justify-between">
-          <label className="text-xs uppercase tracking-widest text-gray-500 font-medium">Nombre</label>
+          <label htmlFor="field-name" className="text-xs uppercase tracking-widest text-gray-500 font-medium">Nombre</label>
           <span className={`text-[10px] ${form.name.length > 90 ? 'text-amber-500' : 'text-gray-300'}`}>
             {form.name.length} / 100
           </span>
         </div>
         <input
+          id="field-name"
           data-testid="pf-name"
           value={form.name}
           onChange={e => setField('name', e.target.value)}
@@ -371,8 +410,9 @@ export default function ProductForm({ initial }: ProductFormProps) {
       {/* Categoría + Precio + Costo */}
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-1">
-          <label className="text-xs uppercase tracking-widest text-gray-500 font-medium">Categoría</label>
+          <label htmlFor="field-category" className="text-xs uppercase tracking-widest text-gray-500 font-medium">Categoría</label>
           <select
+            id="field-category"
             data-testid="pf-category"
             value={form.category}
             onChange={e => setField('category', e.target.value)}
@@ -386,10 +426,11 @@ export default function ProductForm({ initial }: ProductFormProps) {
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-xs uppercase tracking-widest text-gray-500 font-medium">Precio (COP)</label>
+          <label htmlFor="field-price" className="text-xs uppercase tracking-widest text-gray-500 font-medium">Precio (COP)</label>
           <input
             type="number"
             min={0}
+            id="field-price"
             data-testid="pf-price"
             value={form.price || ''}
             onChange={e => setField('price', Number(e.target.value))}
@@ -404,13 +445,14 @@ export default function ProductForm({ initial }: ProductFormProps) {
       {/* Costo de compra */}
       <div className="flex flex-col gap-1">
         <div className="flex items-baseline justify-between">
-          <label className="text-xs uppercase tracking-widest text-gray-500 font-medium">Costo de compra — Proveedor (COP)</label>
+          <label htmlFor="field-cost" className="text-xs uppercase tracking-widest text-gray-500 font-medium">Costo de compra — Proveedor (COP)</label>
           <span className="text-[10px] text-gray-300">opcional · solo visible en el admin</span>
         </div>
         <div className="relative">
           <input
             type="number"
             min={0}
+            id="field-cost"
             data-testid="pf-cost"
             value={form.purchaseCost ?? ''}
             onChange={e => setField('purchaseCost', e.target.value === '' ? undefined : Number(e.target.value))}
@@ -429,7 +471,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
       {/* Descripción */}
       <div className="flex flex-col gap-1">
         <div className="flex items-baseline justify-between">
-          <label className="text-xs uppercase tracking-widest text-gray-500 font-medium">Descripción</label>
+          <label htmlFor="field-description" className="text-xs uppercase tracking-widest text-gray-500 font-medium">Descripción</label>
           <span className={`text-[10px] tabular-nums ${
             form.description.length > DESC_MAX
               ? 'text-red-500 font-semibold'
@@ -442,6 +484,7 @@ export default function ProductForm({ initial }: ProductFormProps) {
         </div>
         <textarea
           rows={3}
+          id="field-description"
           data-testid="pf-description"
           value={form.description}
           onChange={e => setField('description', e.target.value)}
@@ -483,8 +526,9 @@ export default function ProductForm({ initial }: ProductFormProps) {
             }`}>
               <div className="flex items-start gap-2">
                 <div className="flex-1 flex flex-col gap-1">
-                  <label className="text-[10px] uppercase tracking-widest text-gray-400">Nombre del grupo</label>
+                  <label htmlFor={`group-${i}-name`} className="text-[10px] uppercase tracking-widest text-gray-400">Nombre del grupo</label>
                   <input
+                    id={`group-${i}-name`}
                     value={g.name}
                     onChange={e => updateGroup(i, 'name', e.target.value)}
                     placeholder="Ej: Talla, Color, Material..."
@@ -502,10 +546,11 @@ export default function ProductForm({ initial }: ProductFormProps) {
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] uppercase tracking-widest text-gray-400">
+                <label htmlFor={`group-${i}-options`} className="text-[10px] uppercase tracking-widest text-gray-400">
                   Opciones <span className="normal-case">(separadas por coma)</span>
                 </label>
                 <input
+                  id={`group-${i}-options`}
                   value={g.optionsStr}
                   onChange={e => updateGroup(i, 'optionsStr', e.target.value)}
                   placeholder="Ej: S, M, L, XL, XXL"
@@ -765,12 +810,13 @@ export default function ProductForm({ initial }: ProductFormProps) {
           </div>
           {form.stockTracked && (
             <div className="px-4 pb-4 border-t border-blue-100 pt-3">
-              <label className="text-[10px] uppercase tracking-widest text-blue-600 font-medium block mb-1.5">
+              <label htmlFor="field-stock" className="text-[10px] uppercase tracking-widest text-blue-600 font-medium block mb-1.5">
                 Unidades disponibles
               </label>
               <input
                 type="number"
                 min={0}
+                id="field-stock"
                 data-testid="pf-stock"
                 value={form.stock ?? ''}
                 onChange={e => setField('stock', e.target.value === '' ? null : Math.max(0, Number(e.target.value)))}
@@ -876,6 +922,12 @@ export default function ProductForm({ initial }: ProductFormProps) {
           className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-6 py-2.5 rounded-full text-sm font-semibold transition-colors">
           {saving ? 'Guardando...' : initial?.id ? 'Guardar cambios' : 'Crear producto'}
         </button>
+        {initial?.id && initial.active !== false && (
+          <button type="button" data-testid="pf-delete" onClick={handleDelete} disabled={saving}
+            className="ml-auto border border-red-200 text-red-600 hover:border-red-600 hover:bg-red-50 disabled:opacity-50 px-6 py-2.5 rounded-full text-sm font-medium transition-colors">
+            Eliminar
+          </button>
+        )}
         <button type="button" onClick={() => router.push('/admin/productos')}
           className="border border-gray-200 text-gray-600 hover:border-black px-6 py-2.5 rounded-full text-sm font-medium transition-colors">
           Cancelar

@@ -1,13 +1,18 @@
+import { requireAdmin } from '@/lib/api-auth';
 import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 
 export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const db = await getDb();
   const docs = await db.collection('templates').find({}).sort({ createdAt: -1 }).toArray();
   return Response.json(docs.map(d => ({ ...d, _id: d._id.toString() })));
 }
 
 export async function POST(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const db = await getDb();
   const { name, body } = await request.json();
   if (!name?.trim() || !body?.trim()) return Response.json({ error: 'Nombre y cuerpo son obligatorios' }, { status: 400 });
@@ -16,6 +21,8 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const db = await getDb();
   const { id, name, body } = await request.json();
   await db.collection('templates').updateOne({ _id: new ObjectId(id) }, { $set: { name, body, updatedAt: new Date() } });
@@ -23,6 +30,8 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const db = await getDb();
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');

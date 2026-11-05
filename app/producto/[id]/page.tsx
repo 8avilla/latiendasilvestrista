@@ -55,7 +55,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
       '@type': 'Offer',
       priceCurrency: 'COP',
       price: product.price,
-      availability: 'https://schema.org/InStock',
+      availability: product.soldOut ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
       url: `${SITE_URL}/producto/${id}`,
       seller: { '@type': 'Organization', name: 'La Tienda Silvestrista' },
     },

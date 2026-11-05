@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/api-auth';
 import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
 
@@ -9,6 +10,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const db = await getDb();
   const data = await request.json();
   const now = new Date();

@@ -1,6 +1,9 @@
+import { requireAdmin } from '@/lib/api-auth';
 import { getDb } from '@/lib/mongodb';
 
 export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const db = await getDb();
 
   const [pendingOrders, newOrders] = await Promise.all([

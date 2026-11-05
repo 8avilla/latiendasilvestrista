@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/api-auth';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { sendOrderConfirmedEmail, sendOrderInPreparationEmail, sendOrderShippedEmail } from '@/lib/mail';
@@ -6,6 +7,8 @@ import { Order } from '@/types';
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export async function POST(req: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   try {
     const { orderIds } = await req.json();
 

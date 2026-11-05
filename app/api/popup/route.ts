@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/api-auth';
 import { getDb } from '@/lib/mongodb';
 
 const FILTER = { type: 'globalPopup' };
@@ -12,6 +13,8 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const db = await getDb();
   const { enabled, image } = await request.json();
   await db.collection('config').updateOne(

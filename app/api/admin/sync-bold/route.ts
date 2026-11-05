@@ -1,7 +1,6 @@
 import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
-import { sendOrderConfirmedEmail } from '@/lib/mail';
-import { Order } from '@/types';
+import { applyBoldOutcome } from '@/lib/bold-status';
 
 // BOLD_API_URL solo se redefine en pruebas (servidor Bold simulado); en producción no se define.
 const BOLD_API_URL = process.env.BOLD_API_URL || 'https://payments.api.bold.co/v2/payment-voucher';
@@ -15,13 +14,6 @@ interface BoldTransaction {
   payment_status?: string;
   payment_method?: string;
   transaction_date?: string;
-}
-
-function boldStatusToOrder(status: string): 'CONFIRMADO' | 'CANCELADO' | null {
-  const s = status.toUpperCase();
-  if (s === 'APPROVED') return 'CONFIRMADO';
-  if (s === 'REJECTED' || s === 'VOIDED' || s === 'FAILED' || s === 'CANCELED') return 'CANCELADO';
-  return null;
 }
 
 export async function POST(request: Request) {
@@ -83,34 +75,9 @@ export async function POST(request: Request) {
         const payload = await res.json();
         const data: BoldTransaction = payload.payment || payload;
         const boldStatus = data.payment_status ?? '';
-        const newStatus = boldStatusToOrder(boldStatus);
+        const newStatus = await applyBoldOutcome(db, order as never, { status: boldStatus, transactionId: data.transaction_id }, 'sync-bold');
 
-        if (newStatus && newStatus !== order.status) {
-          const setFields: Record<string, unknown> = {
-            status: newStatus,
-            updatedAt: new Date(),
-            ...(data.transaction_id ? { 'transactionDetails.paymentId': data.transaction_id } : {}),
-          };
-
-          if (newStatus === 'CONFIRMADO' && !order.stockDecremented) {
-            setFields.stockDecremented = true;
-          }
-
-          await db.collection('orders').updateOne(
-            { orderId: order.orderId },
-            { $set: setFields }
-          );
-
-          if (newStatus === 'CONFIRMADO' && !order.stockDecremented) {
-            const { decrementStock } = await import('@/lib/stock');
-            await decrementStock(db, order.items as import('@/types').OrderItem[]);
-          }
-
-          if (newStatus === 'CONFIRMADO' && order.shippingDetails?.email) {
-            sendOrderConfirmedEmail({ ...order, status: newStatus } as unknown as Order)
-              .catch(err => console.error('[sync-bold] email error:', err));
-          }
-
+        if (newStatus) {
           updated++;
           results.push({ orderId: order.orderId, boldStatus, newStatus, ...(data.transaction_id ? { paymentId: data.transaction_id } : {}) });
         } else {

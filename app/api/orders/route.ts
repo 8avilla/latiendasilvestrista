@@ -3,6 +3,30 @@ import { getDb } from '@/lib/mongodb';
 import { NextRequest } from 'next/server';
 import { sendOrderConfirmedEmail, sendOrderReceivedEmail, sendOrderInPreparationEmail, sendOrderShippedEmail } from '@/lib/mail';
 import { Order } from '@/types';
+import { checkAuth } from '@/lib/crypto';
+import { requireAdmin } from '@/lib/api-auth';
+import { fetchBoldVoucher, applyBoldOutcome } from '@/lib/bold-status';
+
+/** Vista pública de un pedido (la ve quien conoce el número): sin datos de contacto completos ni internos. */
+function publicOrderView(order: Record<string, unknown>) {
+  const o = { ...order } as Record<string, unknown> & { shippingDetails?: Record<string, string>; items?: { product?: Record<string, unknown> }[] };
+  delete o._id; delete o.transactionDetails; delete o.stockDecremented; delete o.notes; delete o.deleted; delete o.deletedAt;
+  if (o.shippingDetails) {
+    const sd = { ...o.shippingDetails };
+    if (sd.phone) sd.phone = sd.phone.replace(/.(?=.{4})/g, '*');
+    if (sd.email) sd.email = sd.email.replace(/^(.{1,2}).*(@.*)$/, '$1***$2');
+    o.shippingDetails = sd;
+  }
+  if (Array.isArray(o.items)) {
+    o.items = o.items.map(i => {
+      if (!i.product) return i;
+      const { purchaseCost, ...product } = i.product;
+      void purchaseCost;
+      return { ...i, product };
+    });
+  }
+  return o;
+}
 
 export async function POST(request: Request) {
   try {
@@ -101,32 +125,23 @@ export async function GET(request: NextRequest) {
         return Response.json({ error: 'Pedido no encontrado' }, { status: 404 });
       }
 
-      if (order.status === 'PAGO PENDIENTE') {
-        let updatedStatus = '';
-        if (boldTxStatus === 'approved') {
-          updatedStatus = 'CONFIRMADO';
-        } else if (boldTxStatus === 'rejected') {
-          updatedStatus = 'CANCELADO';
-        }
-
-        if (updatedStatus) {
-          await db.collection('orders').updateOne(
-            { orderId },
-            { $set: { status: updatedStatus, updatedAt: new Date() } }
-          );
-          order.status = updatedStatus;
-
-          if (updatedStatus === 'PAGADO' && order.shippingDetails?.email) {
-            sendOrderConfirmedEmail(order as unknown as Order).catch(err =>
-              console.error('Error enviando email de confirmación:', err)
-            );
-          }
+      // El parámetro de la URL lo controla el cliente: nunca cambia el estado por sí solo.
+      // Solo sirve de pista para consultar a Bold (servidor a servidor) y aplicar el resultado verificado.
+      if (order.status === 'PAGO PENDIENTE' && boldTxStatus) {
+        const voucher = await fetchBoldVoucher(orderId);
+        if (voucher) {
+          const newStatus = await applyBoldOutcome(db, order as never, voucher, 'orders');
+          if (newStatus) order.status = newStatus;
         }
       }
 
-      return Response.json(order);
+      const isAdmin = !!(await checkAuth());
+      return Response.json(isAdmin ? order : publicOrderView(order));
     }
 
+    // Listado completo de pedidos (datos personales): solo administración
+    const denied = await requireAdmin();
+    if (denied) return denied;
     const orders = await db.collection('orders').find({}).sort({ createdAt: -1 }).toArray();
     return Response.json(orders);
   } catch (error) {
@@ -136,6 +151,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   try {
     const db = await getDb();
     const { orderId, status, salesChannel, paymentMethod, notes, trackingNumber, carrier, deleted, shippingDetails, items, totalPrice } = await request.json();
@@ -204,6 +221,8 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   try {
     const db = await getDb();
     const { searchParams } = new URL(request.url);

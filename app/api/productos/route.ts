@@ -1,12 +1,19 @@
 import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
 import { requireAdmin, readJson } from '@/lib/api-auth';
-import { parseProductInput } from '@/lib/product-input';
+import { checkAuth } from '@/lib/crypto';
+import { parseProductInput, checkProductRefs } from '@/lib/product-input';
 
 export async function GET() {
+  // Público: solo productos visibles y sin datos internos (costo del proveedor). Admin: todo.
+  const isAdmin = !!(await checkAuth());
   const db = await getDb();
-  const docs = await db.collection('products').find({}).sort({ position: 1, createdAt: -1 }).toArray();
-  const products = docs.map(({ _id, ...rest }) => ({ ...rest, id: _id.toString() }));
+  const docs = await db
+    .collection('products')
+    .find(isAdmin ? {} : { active: { $ne: false } })
+    .sort({ position: 1, createdAt: -1 })
+    .toArray();
+  const products = docs.map(({ _id, purchaseCost, ...rest }) => ({ ...rest, ...(isAdmin ? { purchaseCost } : {}), id: _id.toString() }));
   return Response.json(products);
 }
 
@@ -18,9 +25,12 @@ export async function POST(request: Request) {
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
 
   const db = await getDb();
+  const refs = await checkProductRefs(db, parsed.value);
+  if (refs) return refs;
   const now = new Date();
   const result = await db.collection('products').insertOne({
     ...parsed.value,
+    stock: parsed.value.stock ?? null,
     createdAt: now,
     updatedAt: now,
   });

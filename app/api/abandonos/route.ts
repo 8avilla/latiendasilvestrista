@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/api-auth';
 import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 
@@ -19,12 +20,16 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const db = await getDb();
   const docs = await db.collection('abandonos').find({ converted: { $ne: true } }).sort({ updatedAt: -1 }).toArray();
   return Response.json(docs.map(d => ({ ...d, _id: d._id.toString() })));
 }
 
 export async function DELETE(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const db = await getDb();
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');

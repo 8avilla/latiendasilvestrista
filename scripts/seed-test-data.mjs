@@ -16,8 +16,9 @@ const ago = (d, h = 0) => new Date(now - d * 864e5 - h * 36e5);
 
 // Limpieza (solo lo TEST)
 await db.collection('orders').deleteMany({ orderId: /^TEST-/ });
-await db.collection('products').deleteMany({ name: /^TEST / });
-await db.collection('categories').deleteMany({ slug: /^test-/ });
+// Sin distinguir mayúsculas: las pruebas de nombres duplicados crean variantes en minúsculas
+await db.collection('products').deleteMany({ name: /^TEST /i });
+await db.collection('categories').deleteMany({ slug: /^test(-|$)/ });
 
 // Productos de prueba
 const stockProd = {
@@ -37,11 +38,12 @@ const { insertedId: plainId } = await db.collection('products').insertOne(plainP
 
 // Categoría y productos para las pruebas de /admin/productos (posiciones 9000+: quedan al final del orden manual)
 await db.collection('categories').insertMany([
+  { name: 'TEST Base', slug: 'test', order: 9997, createdAt: new Date(), updatedAt: new Date() },
   { name: 'TEST Categoría', slug: 'test-cat', order: 9999, createdAt: new Date(), updatedAt: new Date() },
   { name: 'TEST Otra Categoría', slug: 'test-otra', order: 10000, createdAt: new Date(), updatedAt: new Date() },
 ]);
 const IMG = '/images/hero_colombia.jpg';
-const base = { category: 'test-cat', description: 'Producto de prueba', images: [IMG], variantGroups: [], active: true, soldOut: false, freeShipping: false, stockTracked: false, stock: null, lastUnits: false, createdAt: new Date(), updatedAt: new Date() };
+const base = { showPopup: false, popupImage: '', category: 'test-cat', description: 'Producto de prueba', images: [IMG], variantGroups: [], active: true, soldOut: false, freeShipping: false, stockTracked: false, stock: null, lastUnits: false, createdAt: new Date(), updatedAt: new Date() };
 const extraProducts = [
   { name: 'TEST P Variantes', price: 45000, purchaseCost: 20000, variantGroups: [{ name: 'Talla', options: ['S', 'M', 'L'] }, { name: 'Color', options: ['Negro', 'Rojo'] }] },
   { name: 'TEST P Oculto', price: 22000, active: false },

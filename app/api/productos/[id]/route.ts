@@ -2,7 +2,8 @@ import { invalidate, TAGS } from '@/lib/store-data';
 import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import { requireAdmin, readJson } from '@/lib/api-auth';
-import { parseProductInput } from '@/lib/product-input';
+import { checkAuth } from '@/lib/crypto';
+import { parseProductInput, checkProductRefs } from '@/lib/product-input';
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -19,9 +20,11 @@ export async function PUT(request: Request, { params }: Context) {
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
 
   const db = await getDb();
+  const refs = await checkProductRefs(db, parsed.value, id);
+  if (refs) return refs;
   const res = await db.collection('products').updateOne(
     { _id: new ObjectId(id) },
-    { $set: { ...parsed.value, updatedAt: new Date() } }
+    { $set: { ...Object.fromEntries(Object.entries(parsed.value).filter(([, v]) => v !== undefined)), updatedAt: new Date() } }
   );
   if (res.matchedCount === 0) return Response.json({ error: 'Not found' }, { status: 404 });
 
@@ -34,9 +37,10 @@ export async function GET(_request: Request, { params }: Context) {
   if (!ObjectId.isValid(id)) return badId();
   const db = await getDb();
   const doc = await db.collection('products').findOne({ _id: new ObjectId(id) });
-  if (!doc) return Response.json({ error: 'Not found' }, { status: 404 });
-  const { _id, ...rest } = doc;
-  return Response.json({ ...rest, id: _id.toString() });
+  const isAdmin = !!(await checkAuth());
+  if (!doc || (!isAdmin && doc.active === false)) return Response.json({ error: 'Not found' }, { status: 404 });
+  const { _id, purchaseCost, ...rest } = doc;
+  return Response.json({ ...rest, ...(isAdmin ? { purchaseCost } : {}), id: _id.toString() });
 }
 
 export async function PATCH(request: Request, { params }: Context) {
@@ -55,7 +59,8 @@ export async function PATCH(request: Request, { params }: Context) {
   if (typeof data.stockTracked === 'boolean') update.stockTracked = data.stockTracked;
 
   const db = await getDb();
-  await db.collection('products').updateOne({ _id: new ObjectId(id) }, { $set: update });
+  const res = await db.collection('products').updateOne({ _id: new ObjectId(id) }, { $set: update });
+  if (res.matchedCount === 0) return Response.json({ error: 'Not found' }, { status: 404 });
 
   invalidate(TAGS.products);
   return Response.json({ ok: true });
@@ -68,7 +73,8 @@ export async function DELETE(_request: Request, { params }: Context) {
   const { id } = await params;
   if (!ObjectId.isValid(id)) return badId();
   const db = await getDb();
-  await db.collection('products').deleteOne({ _id: new ObjectId(id) });
+  const res = await db.collection('products').deleteOne({ _id: new ObjectId(id) });
+  if (res.deletedCount === 0) return Response.json({ error: 'Not found' }, { status: 404 });
   invalidate(TAGS.products);
   return Response.json({ ok: true });
 }

@@ -15,3 +15,13 @@ export async function readJson(request: Request): Promise<unknown | undefined> {
     return undefined;
   }
 }
+
+/** Para operaciones de administrador (usuarios, configuración, mantenimiento): 401 sin sesión, 403 si el rol no es admin. */
+export async function requireAdminRole(): Promise<Response | null> {
+  const session = await checkAuth();
+  if (!session) return Response.json({ error: 'No autorizado' }, { status: 401 });
+  if (session.role !== 'admin') {
+    return Response.json({ error: 'Permisos insuficientes. Solo administradores.' }, { status: 403 });
+  }
+  return null;
+}
