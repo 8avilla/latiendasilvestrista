@@ -96,3 +96,56 @@ test.describe('Carrito · envío gratis', () => {
     await expect(page.getByTestId('shipping-free')).toHaveCount(0);
   });
 });
+
+// ═════════════ Panel lateral del carrito (el que se abre al añadir un producto) ═════════════
+test.describe('Panel del carrito · envío gratis', () => {
+  test.beforeEach(() => reseed());
+
+  async function openSidebar(page: Page, items: { name: string; qty?: number; snapshotFree?: boolean }[]) {
+    const cart = [];
+    for (const it of items) {
+      const p = await productDoc(it.name);
+      if (it.snapshotFree !== undefined) p.freeShipping = it.snapshotFree;
+      cart.push({ product: p, quantity: it.qty ?? 1, selections: p.variantGroups.length ? { [p.variantGroups[0].name]: p.variantGroups[0].options[0] } : undefined });
+    }
+    await page.addInitScript(c => localStorage.setItem('silvestrista-cart', JSON.stringify(c)), cart);
+    await page.goto('/');
+    await page.getByRole('button', { name: /carrito/i }).first().click();
+    await expect(page.getByTestId('sidebar-total')).toBeVisible();
+  }
+  const sTotal = async (page: Page) => digits(await page.getByTestId('sidebar-total').textContent());
+  const sShip = (page: Page) => page.getByTestId('sidebar-shipping');
+
+  test('solo productos con envío gratis: "Gratis" y el total es solo el subtotal', async ({ page }) => {
+    await openSidebar(page, [{ name: 'TEST P Gratis', qty: 2 }]);
+    await expect(sShip(page)).toHaveText('Gratis');
+    expect(await sTotal(page)).toBe(30000);
+  });
+
+  test('sin envío gratis: muestra la tarifa estimada y la suma al total', async ({ page }) => {
+    await openSidebar(page, [{ name: 'TEST Gorra' }]);
+    const rates = await (await page.request.get('/api/shipping-rates')).json();
+    await expect(sShip(page)).not.toHaveText('Gratis');
+    expect(digits(await sShip(page).textContent())).toBe(rates.defaultPrice);
+    expect(await sTotal(page)).toBe(30000 + rates.defaultPrice);
+  });
+
+  test('carrito mixto: se cobra el envío', async ({ page }) => {
+    await openSidebar(page, [{ name: 'TEST P Gratis' }, { name: 'TEST Gorra' }]);
+    const rates = await (await page.request.get('/api/shipping-rates')).json();
+    await expect(sShip(page)).not.toHaveText('Gratis');
+    expect(await sTotal(page)).toBe(15000 + 30000 + rates.defaultPrice);
+  });
+
+  test('un carrito guardado con datos viejos se corrige con el dato actual del producto', async ({ page }) => {
+    await openSidebar(page, [{ name: 'TEST P Gratis', snapshotFree: false }]);
+    await expect(sShip(page)).toHaveText('Gratis');
+  });
+
+  test('el panel y la página /carrito coinciden', async ({ page }) => {
+    await openSidebar(page, [{ name: 'TEST P Gratis' }]);
+    await expect(sShip(page)).toHaveText('Gratis');
+    await page.goto('/carrito');
+    await expect(page.getByTestId('shipping-free')).toBeVisible();
+  });
+});

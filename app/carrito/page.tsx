@@ -7,6 +7,7 @@ import { DEPARTMENTS } from '@/lib/colombia';
 import { trackEvent, getSessionId } from '@/lib/sessionId';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useShippingEstimate } from '@/components/useShippingEstimate';
 
 interface BoldCheckoutInstance {
   open: () => void;
@@ -64,17 +65,6 @@ export default function CarritoPage() {
       .catch(() => {});
   }, []);
 
-  // Estado actual de "envío gratis" de cada producto (el carrito guardado en el navegador puede traer datos viejos)
-  const [freeShippingById, setFreeShippingById] = useState<Record<string, boolean> | null>(null);
-  useEffect(() => {
-    fetch('/api/productos')
-      .then(r => r.json())
-      .then((all: { id: string; freeShipping?: boolean }[]) => {
-        setFreeShippingById(Object.fromEntries(all.map(p => [p.id, p.freeShipping === true])));
-      })
-      .catch(() => {});
-  }, []);
-
   useEffect(() => {
     const boldWindow = window as unknown as BoldWindow;
     if (boldWindow.BoldCheckout) { setBoldReady(true); return; }
@@ -128,9 +118,8 @@ export default function CarritoPage() {
   }, [itemsKey]);
 
   const selectedDeptMunicipalities = DEPARTMENTS.find(d => d.name === shippingDetails.department)?.municipalities ?? [];
-  // Envío gratis: solo si TODOS los productos del carrito lo tienen (el envío se cobra una vez por pedido).
-  const freeShipping =
-    items.length > 0 && items.every(i => freeShippingById?.[i.product.id] ?? i.product.freeShipping === true);
+  // Envío gratis: solo si TODOS los productos del carrito lo tienen (regla compartida con el panel del carrito).
+  const { free: freeShipping } = useShippingEstimate(items);
   const shippingPrice: number | null = (() => {
     if (freeShipping) return 0;
     if (!shippingDetails.city) return null;

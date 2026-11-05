@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart, buildSelectionsKey } from '@/components/CartProvider';
 import Image from 'next/image';
+import { useShippingEstimate } from '@/components/useShippingEstimate';
 
 
 function formatSelections(selections?: Record<string, string>): string {
@@ -15,6 +16,8 @@ export default function CartSidebar() {
   const { items, isOpen, closeSidebar, removeItem, updateQty, clearCart, totalItems, totalPrice } =
     useCart();
   const router = useRouter();
+  const { free: freeShipping, defaultPrice } = useShippingEstimate(items, isOpen);
+  const shippingEstimate = freeShipping ? 0 : defaultPrice;
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -160,14 +163,18 @@ export default function CartSidebar() {
             {/* Envío estimado */}
             <div className="flex justify-between items-center">
               <span className="text-xs uppercase tracking-widest text-gray-400">Envío</span>
-              <span className="text-xs font-semibold text-black">$20.000</span>
+              {freeShipping ? (
+                <span data-testid="sidebar-shipping" className="text-xs font-semibold text-green-600">Gratis</span>
+              ) : (
+                <span data-testid="sidebar-shipping" className="text-xs font-semibold text-black">${shippingEstimate.toLocaleString('es-CO')}</span>
+              )}
             </div>
 
             {/* Total estimado */}
             <div className="flex justify-between items-baseline pt-2 border-t border-gray-100">
               <span className="text-xs uppercase tracking-widest text-gray-400">Total</span>
-              <span className="text-2xl text-red-600" style={{ fontFamily: 'var(--font-dm-serif)' }}>
-                ${(totalPrice + 20000).toLocaleString('es-CO')}
+              <span data-testid="sidebar-total" className="text-2xl text-red-600" style={{ fontFamily: 'var(--font-dm-serif)' }}>
+                ${(totalPrice + shippingEstimate).toLocaleString('es-CO')}
                 <span className="text-xs text-gray-400 font-sans ml-1">est.</span>
               </span>
             </div>
