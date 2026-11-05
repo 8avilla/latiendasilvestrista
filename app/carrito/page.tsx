@@ -64,6 +64,17 @@ export default function CarritoPage() {
       .catch(() => {});
   }, []);
 
+  // Estado actual de "envío gratis" de cada producto (el carrito guardado en el navegador puede traer datos viejos)
+  const [freeShippingById, setFreeShippingById] = useState<Record<string, boolean> | null>(null);
+  useEffect(() => {
+    fetch('/api/productos')
+      .then(r => r.json())
+      .then((all: { id: string; freeShipping?: boolean }[]) => {
+        setFreeShippingById(Object.fromEntries(all.map(p => [p.id, p.freeShipping === true])));
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     const boldWindow = window as unknown as BoldWindow;
     if (boldWindow.BoldCheckout) { setBoldReady(true); return; }
@@ -117,7 +128,11 @@ export default function CarritoPage() {
   }, [itemsKey]);
 
   const selectedDeptMunicipalities = DEPARTMENTS.find(d => d.name === shippingDetails.department)?.municipalities ?? [];
+  // Envío gratis: solo si TODOS los productos del carrito lo tienen (el envío se cobra una vez por pedido).
+  const freeShipping =
+    items.length > 0 && items.every(i => freeShippingById?.[i.product.id] ?? i.product.freeShipping === true);
   const shippingPrice: number | null = (() => {
+    if (freeShipping) return 0;
     if (!shippingDetails.city) return null;
     if (!shippingRates) return null;
     return shippingRates.rates[shippingDetails.city] ?? shippingRates.defaultPrice;
@@ -463,13 +478,15 @@ export default function CarritoPage() {
                       <span className="text-gray-400 italic text-right ml-2">
                         {shippingDetails.city && !shippingRates ? 'Calculando...' : 'Selecciona ciudad'}
                       </span>
+                    ) : freeShipping ? (
+                      <span data-testid="shipping-free" className="font-semibold text-green-600">Gratis</span>
                     ) : (
-                      <span>${shippingPrice.toLocaleString('es-CO')}</span>
+                      <span data-testid="shipping-price">${shippingPrice.toLocaleString('es-CO')}</span>
                     )}
                   </div>
                   <div className="flex justify-between items-baseline pt-4 border-t border-gray-150">
                     <span className="text-xs uppercase tracking-widest text-gray-400 font-bold">Total a Pagar</span>
-                    <span className="text-2xl font-bold text-red-600" style={{ fontFamily: 'var(--font-dm-serif)' }}>
+                    <span data-testid="cart-total" className="text-2xl font-bold text-red-600" style={{ fontFamily: 'var(--font-dm-serif)' }}>
                       ${grandTotal.toLocaleString('es-CO')}
                     </span>
                   </div>
