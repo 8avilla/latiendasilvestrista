@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { unstable_cache, revalidateTag } from 'next/cache';
+import { unstable_cache, revalidateTag, revalidatePath } from 'next/cache';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
 import { Product, CategoryDoc } from '@/types';
@@ -15,11 +15,17 @@ export const TAGS = {
 type Tag = (typeof TAGS)[keyof typeof TAGS];
 
 // Respaldo por tiempo por si alguna escritura olvida invalidar (p. ej. cambios directos en Atlas).
-const SAFETY_REVALIDATE = 300;
+const SAFETY_REVALIDATE = 60;
 
 /** Expira de inmediato las entradas con esos tags (la siguiente visita recalcula). */
 export function invalidate(...tags: Tag[]) {
   for (const t of tags) revalidateTag(t, { expire: 0 });
+  // Refuerzo: además de los tags, se invalidan las páginas de la tienda que muestran estos datos, para que
+  // la primera visita después de un cambio ya vea el contenido nuevo (y no una copia anterior mientras se regenera).
+  if (tags.some(t => t === TAGS.products || t === TAGS.categories || t === TAGS.settings)) {
+    revalidatePath('/');
+    revalidatePath('/producto/[id]', 'page');
+  }
 }
 
 function mapProduct(doc: Record<string, unknown> & { _id: ObjectId }): Product {
