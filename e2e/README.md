@@ -2,6 +2,16 @@
 
 Corren contra la **copia** de la base (`latiendasilvestrista_test`), nunca contra producción.
 
+## Entorno propio de pruebas (`.env.test.local`)
+Las pruebas NO usan `.env.local` (que apunta a producción). Tienen su archivo con credenciales propias:
+```bash
+npm run test:init     # crea .env.test.local desde .env.test.example (base *_test, Bold/Mailgun/Azure de mentira)
+```
+- `.env.test.local` está en `.gitignore` (lleva la contraseña de Mongo); `.env.test.example` es la plantilla sin secretos.
+- Lo leen `npm run dev:test`, `npm run seed:test` y Playwright (vía `scripts/test-env.mjs`). `npm run dev` y el VPS no lo tocan.
+- Salvaguardas en código: la base debe terminar en `_test`; la clave de Bold debe empezar por `e2e-`; Mailgun queda bloqueado salvo `TEST_LIVE_MAIL=1`.
+- `npm run dev` muestra al arrancar qué base usa (`[db] … PRODUCCIÓN` o `PRUEBAS`).
+
 ## Cómo usarlas
 
 ```bash

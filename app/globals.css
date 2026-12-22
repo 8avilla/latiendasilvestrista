@@ -1,8 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #0a0a0a;
+  --background: #F7F3EC;
+  --foreground: #141210;
+  --paper: #F7F3EC;
+  --paper-deep: #EFE9DF;
+  --ink: #141210;
+  --accent: #D91616;
+  --accent-dark: #B51111;
 }
 
 @theme inline {
@@ -10,6 +15,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-serif: var(--font-dm-serif);
+  --font-script: var(--font-script);
 }
 
 html {
@@ -17,11 +23,16 @@ html {
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-geist-sans), sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: #D91616;
+  color: #ffffff;
 }
 
 h1,
@@ -31,15 +42,86 @@ h2 {
   letter-spacing: -0.01em;
 }
 
+@layer components {
+  /* Tipografía manuscrita inspirada en Vivir Bonito */
+  .font-hand {
+    font-family: var(--font-script), cursive;
+  }
+
+  /* Textura sutil de papel editorial (poster Vivir Bonito) */
+  .vb-paper {
+    background-color: #F7F3EC;
+    background-image:
+      radial-gradient(rgba(120, 88, 52, 0.045) 1px, transparent 0),
+      radial-gradient(rgba(20, 18, 16, 0.025) 1px, transparent 0),
+      radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.72), transparent 72%);
+    background-size: 28px 28px, 44px 44px, 100% 100%;
+    background-position: 0 0, 14px 14px, 0 0;
+  }
+
+  .vb-paper-deep {
+    background-color: #EFE9DF;
+    background-image:
+      radial-gradient(rgba(120, 88, 52, 0.05) 1px, transparent 0),
+      radial-gradient(ellipse at 50% 100%, rgba(217, 22, 22, 0.03), transparent 70%);
+    background-size: 26px 26px, 100% 100%;
+  }
+
+  /* Cinta adhesiva de papel translúcida (masking tape) */
+  .vb-tape {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 251, 242, 0.88) 0%,
+      rgba(236, 227, 212, 0.78) 52%,
+      rgba(247, 241, 230, 0.86) 100%
+    );
+    backdrop-filter: blur(2px);
+    box-shadow:
+      0 2px 7px rgba(20, 18, 16, 0.14),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+    clip-path: polygon(
+      2% 4%, 98% 0%, 100% 24%, 97% 50%, 100% 78%, 97% 100%,
+      3% 96%, 0% 74%, 3% 48%, 0% 22%
+    );
+  }
+
+  /* Cinta pincelada roja estilo "Ya a la venta" */
+  .vb-brush-ribbon {
+    background: linear-gradient(102deg, #B51111 0%, #D91616 42%, #E52424 78%, #B51111 100%);
+    box-shadow: 0 10px 24px -8px rgba(185, 17, 17, 0.55);
+    clip-path: polygon(
+      1.5% 10%, 98.5% 2%, 100% 22%, 98.5% 54%, 100% 84%, 97.5% 96%,
+      2% 99%, 0% 78%, 1.5% 46%, 0% 24%
+    );
+  }
+
+  /* Marco Polaroid editorial */
+  .vb-polaroid {
+    background: #ffffff;
+    box-shadow:
+      0 22px 50px -16px rgba(20, 18, 16, 0.25),
+      0 4px 14px -2px rgba(20, 18, 16, 0.08);
+    border: 1px solid rgba(20, 18, 16, 0.06);
+  }
+}
+
+/* ── Keyframes ── */
 @keyframes btn-pop {
   0%   { transform: scale(1); }
   30%  { transform: scale(0.94); }
-  65%  { transform: scale(1.05); }
+  65%  { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes cart-bump {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.22); }
+  60%  { transform: scale(0.92); }
   100% { transform: scale(1); }
 }
 
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(28px); }
+  from { opacity: 0; transform: translateY(24px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
@@ -48,26 +130,116 @@ h2 {
   to   { opacity: 1; }
 }
 
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
 @keyframes marquee {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
 }
 
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(-2.5deg); }
+  50%      { transform: translateY(-5px) rotate(-1.6deg); }
+}
+
+@keyframes pulseRing {
+  0%   { transform: scale(1); opacity: 0.65; }
+  80%, 100% { transform: scale(1.75); opacity: 0; }
+}
+
+/* ── Utility classes ── */
 .btn-cart-added {
   animation: btn-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
+.animate-cart-bump {
+  animation: cart-bump 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
 .animate-fade-up {
-  animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.5s ease both;
+  animation: fadeIn 0.35s ease both;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-marquee {
-  animation: marquee 32s linear infinite;
+  animation: marquee 34s linear infinite;
   will-change: transform;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulseRing 2.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+/* Scroll-reveal transitions */
+.reveal-hidden {
+  opacity: 0;
+  will-change: opacity, transform;
+}
+.reveal-up { transform: translateY(24px); }
+.reveal-left { transform: translateX(-24px); }
+.reveal-right { transform: translateX(24px); }
+.reveal-scale { transform: scale(0.96); }
+
+.reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Custom sleek range slider (Size Guide) */
+input[type="range"].lts-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #e2dacd;
+  outline: none;
+}
+
+input[type="range"].lts-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #D91616;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(217, 22, 22, 0.38);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="range"].lts-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+  box-shadow: 0 3px 12px rgba(217, 22, 22, 0.52);
+}
+
+input[type="range"].lts-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #D91616;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(217, 22, 22, 0.38);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .scrollbar-none {
@@ -76,4 +248,24 @@ h2 {
 }
 .scrollbar-none::-webkit-scrollbar {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade-up,
+  .animate-fade-in,
+  .animate-scale-in,
+  .animate-marquee,
+  .animate-float-slow,
+  .animate-pulse-ring,
+  .animate-cart-bump,
+  .btn-cart-added {
+    animation: none !important;
+  }
+  .reveal-hidden {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

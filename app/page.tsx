@@ -9,11 +9,13 @@ import PageviewTracker from '@/components/PageviewTracker';
 
 export const metadata: Metadata = {
   title: 'La Tienda Silvestrista',
-  description: 'Compra camisetas, gorras, sombreros, manillas y vasos con diseños exclusivos de moda silvestrista. Envíos a toda Colombia.',
+  description:
+    'Compra camisetas, gorras, sombreros, manillas y vasos con diseños exclusivos de moda silvestrista. Envíos a toda Colombia.',
   alternates: { canonical: '/' },
   openGraph: {
     title: 'La Tienda Silvestrista — Compra productos de moda silvestrista',
-    description: 'Camisetas, gorras, sombreros y más con diseños exclusivos. Envíos a toda Colombia.',
+    description:
+      'Camisetas, gorras, sombreros y más con diseños exclusivos. Envíos a toda Colombia.',
     url: '/',
   },
 };
@@ -27,44 +29,19 @@ export default async function Home() {
   return (
     <main className="flex-1 w-full">
       <PageviewTracker />
-      <Hero />
+      <Hero productCount={products.length} categories={categories} />
 
       <TrustBand />
 
-      <section id="catalogo" className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-16">
-        <ProductGrid products={products} categories={categories} />
+      <section id="catalogo" className="vb-paper w-full">
+        <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-16 sm:py-20">
+          <ProductGrid products={products} categories={categories} />
+        </div>
       </section>
 
       <SizeGuide />
 
       <FAQ />
-
-      <section id="contacto" className="border-t border-gray-100 py-10 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full border-2 border-black flex items-center justify-center shrink-0">
-              <span className="text-[10px] font-black tracking-tighter text-black">LTS</span>
-            </div>
-            <div>
-              <p className="text-sm text-black italic" style={{ fontFamily: 'var(--font-dm-serif)' }}>
-                La Tienda Silvestrista
-              </p>
-              <p className="text-[10px] uppercase tracking-widest text-red-600 font-semibold">
-                Moda Silvestrista
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-col items-center sm:items-end gap-2">
-
-            <a
-              href="/admin"
-              className="text-[10px] uppercase tracking-widest text-gray-400 hover:text-black transition-colors"
-            >
-              Administración
-            </a>
-          </div>
-        </div>
-      </section>
     </main>
   );
 }

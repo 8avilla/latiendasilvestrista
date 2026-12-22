@@ -228,7 +228,7 @@ export default function CarritoPage() {
   }
 
   return (
-    <main className="flex-1 bg-gray-50 py-8 sm:py-12 px-4 sm:px-6 lg:px-8 overflow-x-hidden">
+    <main className="flex-1 vb-paper py-8 sm:py-12 px-4 sm:px-6 lg:px-8 overflow-x-hidden">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-3xl font-serif text-black italic mb-8 pb-4 border-b border-gray-200" style={{ fontFamily: 'var(--font-dm-serif)' }}>
           Tu Carrito de Compras

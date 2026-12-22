@@ -12,7 +12,8 @@
     "start:test": "node scripts/run-test-server.mjs start",
     "seed:test": "node scripts/seed-test-data.mjs",
     "test:e2e": "playwright test",
-    "warmup": "node scripts/warmup.mjs"
+    "warmup": "node scripts/warmup.mjs",
+    "test:init": "node scripts/init-test-env.mjs"
   },
   "dependencies": {
     "@azure/storage-blob": "^12.32.0",

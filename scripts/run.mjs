@@ -24,6 +24,20 @@ function getPort() {
 }
 
 const port = getPort();
+
+// Aviso de qué base de datos usará `npm run dev` (para no confundir producción con pruebas).
+function dbBanner() {
+  try {
+    const t = fs.readFileSync(path.join(process.cwd(), '.env.local'), 'utf8').match(/^DATABASE_URL=(.*)$/m);
+    if (!t) return;
+    const u = new URL(t[1].trim().replace(/^["']|["']$/g, ''));
+    const name = u.pathname.replace(/^\//, '');
+    const isTest = name.endsWith('_test');
+    console.log(`\n[db] ${u.host}/${name}  ${isTest ? '(PRUEBAS)' : '⚠  PRODUCCIÓN: lo que hagas aquí cambia los datos reales de la tienda'}`);
+    if (!isTest) console.log('[db] Para trabajar sin riesgo usa: npm run dev:test  (base *_test, puerto 3091)\n');
+  } catch { /* sin .env.local: nada que avisar */ }
+}
+if (cmd === 'dev') dbBanner();
 const args = cmd === 'dev' ? ['dev', '-p', port] : ['start', '-p', port];
 
 const isWin = process.platform === 'win32';

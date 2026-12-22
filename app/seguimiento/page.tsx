@@ -364,7 +364,7 @@ function SeguimientoContent() {
 
 export default function SeguimientoPage() {
   return (
-    <div className="flex-1 bg-gray-50 min-h-screen">
+    <div className="flex-1 vb-paper min-h-screen">
       <Suspense fallback={
         <div className="flex justify-center py-24">
           <div className="w-10 h-10 border-4 border-black border-t-transparent rounded-full animate-spin" />

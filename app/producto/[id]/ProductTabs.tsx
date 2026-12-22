@@ -18,11 +18,20 @@ function AccordionItem({
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-center justify-between py-4 text-left"
+        aria-expanded={open}
+        className="w-full flex items-center justify-between py-4 text-left group cursor-pointer"
       >
-        <span className="text-sm font-semibold text-black">{section.label}</span>
+        <span
+          className={`text-sm font-semibold transition-colors ${
+            open ? 'text-red-600' : 'text-black group-hover:text-red-600'
+          }`}
+        >
+          {section.label}
+        </span>
         <svg
-          className={`w-4 h-4 text-gray-400 transition-transform duration-200 shrink-0 ${open ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 transition-all duration-300 shrink-0 ${
+            open ? 'rotate-180 text-red-600' : 'text-gray-400 group-hover:text-black'
+          }`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -31,12 +40,12 @@ function AccordionItem({
         </svg>
       </button>
       <div
-        className={`overflow-hidden transition-all duration-300 ease-in-out ${
-          open ? 'max-h-96 pb-5' : 'max-h-0'
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+          open ? 'grid-rows-[1fr] opacity-100 pb-5' : 'grid-rows-[0fr] opacity-0'
         }`}
       >
-        <div className="text-sm text-gray-600 leading-relaxed space-y-2">
-          {section.content}
+        <div className="overflow-hidden">
+          <div className="text-sm text-gray-600 leading-relaxed space-y-2">{section.content}</div>
         </div>
       </div>
     </div>
@@ -63,9 +72,9 @@ export default function ProductTabs({ description }: { description?: string }) {
         <>
           <p>
             Realizamos envíos a todo el territorio colombiano. El tiempo estimado de entrega es de{' '}
-            <strong className="text-black">3 a 7 días hábiles</strong> según tu municipio.
+            <strong className="text-black">2 a 5 días hábiles</strong> según tu municipio.
           </p>
-          <p>El costo del domicilio se calcula al momento de confirmar tu pedido.</p>
+          <p>El costo del domicilio se confirma al momento de finalizar tu pedido.</p>
         </>
       ),
     },
@@ -74,8 +83,8 @@ export default function ProductTabs({ description }: { description?: string }) {
       label: 'Garantía y cambios',
       content: (
         <p>
-          Todos nuestros productos pasan por un riguroso control de calidad. Si tienes algún
-          inconveniente con tu pedido, contáctanos y lo resolvemos.
+          Todos nuestros productos pasan por un riguroso control de calidad. Atendemos cambios por
+          talla o defecto de fabricación dentro de los 5 días hábiles siguientes a la entrega.
         </p>
       ),
     },

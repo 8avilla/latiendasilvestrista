@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
-import { DM_Serif_Display } from "next/font/google";
+import { Geist, DM_Serif_Display, Caveat } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/components/CartProvider";
 import { PopupProvider } from "@/components/PopupProvider";
@@ -18,6 +17,12 @@ const dmSerifDisplay = DM_Serif_Display({
   subsets: ["latin"],
   weight: "400",
   style: ["normal", "italic"],
+});
+
+const caveatScript = Caveat({
+  variable: "--font-script",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://latiendasilvestrista.com';
@@ -95,7 +100,7 @@ export default async function RootLayout({
   return (
     <html
       lang="es"
-      className={`${geistSans.variable} ${dmSerifDisplay.variable} h-full`}
+      className={`${geistSans.variable} ${dmSerifDisplay.variable} ${caveatScript.variable} h-full`}
     >
       <head>
         <script
@@ -107,7 +112,7 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-white">
+      <body className="min-h-full flex flex-col bg-[#F7F3EC] text-[#141210]">
         <WebVitals />
         <CartProvider>
           <PopupProvider>

@@ -4,6 +4,8 @@ import { usePathname } from 'next/navigation';
 import AnnouncementBar from './AnnouncementBar';
 import Header from './Header';
 import CartSidebar from './CartSidebar';
+import Footer from './Footer';
+import FloatingActions from './FloatingActions';
 
 interface Props {
   children: React.ReactNode;
@@ -22,6 +24,8 @@ export default function StoreShell({ children, announcement }: Props) {
       <Header />
       <CartSidebar />
       {children}
+      <Footer />
+      <FloatingActions />
     </>
   );
 }
