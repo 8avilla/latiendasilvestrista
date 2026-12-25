@@ -48,10 +48,10 @@ export default function Footer() {
           {/* Firma artística oficial del álbum */}
           <div className="pt-1 flex items-center gap-4">
             <Image
-              src="/images/vivir-bonito-script.png"
-              alt="Vivir Bonito Valledupar"
+              src="/images/vivir-bonito.png"
+              alt="Vivir Bonito"
               width={635}
-              height={466}
+              height={444}
               sizes="128px"
               className="w-28 h-auto -rotate-2 opacity-95"
             />

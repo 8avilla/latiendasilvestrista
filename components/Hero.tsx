@@ -244,13 +244,13 @@ export default function Hero({ productCount = 0, categories = [] }: HeroProps) {
               aria-hidden="true"
             />
 
-            {/* Logo manuscrito oficial "Vivir Bonito Valledupar" sobre el papel encima del Polaroid */}
+            {/* Logo manuscrito oficial "Vivir Bonito" sobre el papel encima del Polaroid */}
             <div className="pointer-events-none absolute -top-24 sm:-top-28 left-1/2 -translate-x-1/2 z-30 w-40 sm:w-44 drop-shadow-[0_2px_8px_rgba(247,243,236,0.95)]">
               <Image
-                src="/images/vivir-bonito-script.png"
-                alt="Vivir Bonito Valledupar"
+                src="/images/vivir-bonito.png"
+                alt="Vivir Bonito"
                 width={635}
-                height={466}
+                height={444}
                 sizes="180px"
                 className="w-full h-auto -rotate-2"
                 preload

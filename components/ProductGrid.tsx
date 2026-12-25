@@ -104,13 +104,6 @@ export default function ProductGrid({ products, categories }: ProductGridProps) 
       <Reveal>
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="relative">
-            <span
-              className="absolute -top-6 sm:-top-10 left-0 text-[6.5rem] sm:text-[9.5rem] font-black text-[#E5DDD0]/85 leading-none select-none pointer-events-none"
-              style={{ fontFamily: 'var(--font-dm-serif)' }}
-              aria-hidden="true"
-            >
-              01
-            </span>
             <div className="relative pt-4">
               <p className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-[#D91616] font-semibold mb-1.5">
                 <span>★</span> Catálogo oficial

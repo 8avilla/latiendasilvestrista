@@ -6,6 +6,7 @@ import Header from './Header';
 import CartSidebar from './CartSidebar';
 import Footer from './Footer';
 import FloatingActions from './FloatingActions';
+import FallingStars from './FallingStars';
 
 interface Props {
   children: React.ReactNode;
@@ -20,6 +21,7 @@ export default function StoreShell({ children, announcement }: Props) {
 
   return (
     <>
+      <FallingStars />
       <AnnouncementBar text={announcement?.text} enabled={announcement?.enabled} />
       <Header />
       <CartSidebar />

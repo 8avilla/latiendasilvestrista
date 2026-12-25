@@ -83,13 +83,6 @@ export default function FAQ() {
       <div className="max-w-3xl mx-auto">
         <Reveal>
           <div className="relative text-center mb-10">
-            <span
-              className="absolute -top-8 left-1/2 -translate-x-1/2 text-[6.5rem] sm:text-[9rem] font-black text-[#E5DDD0]/85 leading-none select-none pointer-events-none"
-              style={{ fontFamily: 'var(--font-dm-serif)' }}
-              aria-hidden="true"
-            >
-              03
-            </span>
             <div className="relative pt-4">
               <p className="text-[10px] uppercase tracking-[0.22em] text-[#D91616] font-semibold mb-3">
                 <span className="mr-2">★</span>Ayuda

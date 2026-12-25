@@ -62,16 +62,9 @@ export default function SizeGuide() {
   return (
     <section id="tallas" className="border-t border-[#E5DCCD] vb-paper-deep py-16 sm:py-20 px-4 sm:px-6 overflow-hidden">
       <div className="max-w-5xl mx-auto flex flex-col gap-12">
-        {/* Header con número editorial */}
+        {/* Header */}
         <Reveal>
           <div className="relative text-center">
-            <span
-              className="absolute -top-8 left-1/2 -translate-x-1/2 text-[6.5rem] sm:text-[9rem] font-black text-[#E2D8C8]/75 leading-none select-none pointer-events-none"
-              style={{ fontFamily: 'var(--font-dm-serif)' }}
-              aria-hidden="true"
-            >
-              02
-            </span>
             <div className="relative pt-4">
               <p className="text-[10px] uppercase tracking-[0.22em] text-[#D91616] font-semibold mb-3">
                 <span className="mr-2">★</span>Guía de tallas interactiva

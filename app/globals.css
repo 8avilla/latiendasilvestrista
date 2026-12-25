@@ -172,7 +172,7 @@ h2 {
 }
 
 .animate-marquee {
-  animation: marquee 34s linear infinite;
+  animation: marquee 75s linear infinite;
   will-change: transform;
 }
 
@@ -186,6 +186,34 @@ h2 {
 
 .animate-pulse-ring {
   animation: pulseRing 2.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+@keyframes starFall {
+  0% {
+    transform: translate3d(0, -5vh, 0) rotate(0deg) scale(0.85);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--star-opacity, 0.4);
+  }
+  50% {
+    transform: translate3d(var(--star-drift, 16px), 52vh, 0) rotate(140deg) scale(1);
+    opacity: calc(var(--star-opacity, 0.4) * 0.85);
+  }
+  90% {
+    opacity: var(--star-opacity, 0.4);
+  }
+  100% {
+    transform: translate3d(calc(var(--star-drift, 16px) * -0.4), 106vh, 0) rotate(280deg) scale(0.85);
+    opacity: 0;
+  }
+}
+
+.animate-star-fall {
+  animation-name: starFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
 }
 
 /* Scroll-reveal transitions */
@@ -261,8 +289,12 @@ input[type="range"].lts-slider::-moz-range-thumb {
   .animate-float-slow,
   .animate-pulse-ring,
   .animate-cart-bump,
-  .btn-cart-added {
+  .btn-cart-added,
+  .animate-star-fall {
     animation: none !important;
+  }
+  .falling-stars-layer {
+    display: none;
   }
   .reveal-hidden {
     opacity: 1 !important;
