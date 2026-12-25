@@ -261,11 +261,11 @@ export default function Hero({ productCount = 0, categories = [] }: HeroProps) {
             <div className="vb-polaroid relative rounded-sm p-3 sm:p-4 pb-12 sm:pb-14 -rotate-[1.2deg] group-hover:rotate-0 transition-transform duration-500 ease-out">
               <div className="relative w-full aspect-[4/4] max-h-[380px] overflow-hidden bg-white ring-1 ring-[#EAE2D6]">
                 <Image
-                  src="/images/portada-vivir-bonito.jpg"
-                  alt="Gorra oficial Vivir Bonito — La Tienda Silvestrista"
+                  src="/images/portada-vivir-bonito-2027.jpg"
+                  alt="Colección oficial Vivir Bonito — La Tienda Silvestrista"
                   fill
                   sizes="(max-width: 1024px) 100vw, 455px"
-                  className="object-contain object-center p-2 sm:p-3 transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                  className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.05]"
                   preload
                 />
               </div>
